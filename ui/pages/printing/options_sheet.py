@@ -144,6 +144,7 @@ class OptionsSheet(Dialog):
             self.body.addWidget(label("색 맞추기", "title"))
             self.body.addWidget(_note(
                 "찍힌 색이 화면보다 어둡거나 밋밋할 때만 바꾸세요.",
+                "사진과 그림에만 적용되고 글자·도형·바코드의 색은 바뀌지 않습니다. "
                 f"0이 원래대로이고 {COLOR_ADJUST_MIN}부터 +{COLOR_ADJUST_MAX}까지 넣을 수 있습니다. 화면의 미리 보기에는 "
                 "나타나지 않고 인쇄에만 적용됩니다. 이 값은 다음 인쇄에도 그대로 씁니다."
                 + (" '중간 밝기'는 흰색과 검정은 그대로 두고 그 사이의 색만 밝게(+)·어둡게(-) 합니다."

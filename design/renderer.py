@@ -703,6 +703,7 @@ class RenderedSide:
     white_mask: Image.Image | None = None
     uv: Image.Image | None = None
     black: Image.Image | None = None    # 검정(K 레진) 패널로 찍을 부분. 흰색(255)이 잉크다.
+    photo: Image.Image | None = None    # 사진·그림이 보이는 부분(흰색). 색 조정을 여기에만 한다.
     orientation: str = "landscape"
     dpi: float = 300.0
     warnings: list[str] = field(default_factory=list)
@@ -716,6 +717,7 @@ class RenderedSide:
             ("white_mask_path", "white", self.white_mask),
             ("uv_path", "uv", self.uv),
             ("black_path", "black", self.black),
+            ("photo_mask_path", "photo", self.photo),
         ):
             if image is None:
                 paths[key] = None
@@ -764,6 +766,8 @@ def trim_bleed(rendered: "RenderedSide", document: Document, side_key: str) -> b
         rendered.uv = rendered.uv.crop(box)
     if rendered.black is not None:
         rendered.black = rendered.black.crop(box)
+    if rendered.photo is not None:
+        rendered.photo = rendered.photo.crop(box)
     return True
 
 
@@ -874,6 +878,29 @@ class _BlackLayer:
         return mask if mask.getbbox() else None
 
 
+class _PhotoMask:
+    """사진·그림이 보이는 부분. 위에 놓인 글자·도형·바코드가 가린 곳은 뺀다."""
+
+    def __init__(self, width: int, height: int) -> None:
+        self.image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+        self.image.fill(QColor(0, 0, 0, 0))
+        self.painter = QPainter(self.image)
+
+    def begin(self, is_photo: bool) -> QPainter:
+        mode = QPainter.CompositionMode
+        self.painter.setCompositionMode(
+            mode.CompositionMode_SourceOver if is_photo else mode.CompositionMode_DestinationOut)
+        return self.painter
+
+    def finish(self) -> Image.Image:
+        self.painter.end()
+        converted = self.image.convertToFormat(QImage.Format.Format_RGBA8888)
+        return Image.frombuffer(
+            "RGBA", (converted.width(), converted.height()), bytes(converted.constBits()),
+            "raw", "RGBA", converted.bytesPerLine(), 1,
+        ).getchannel("A")
+
+
 def render_side(
     document: Document,
     side_key: str,
@@ -885,10 +912,12 @@ def render_side(
     crop_bleed: bool = False,
     strict: bool = False,
     black_layer: bool = False,
+    photo_mask: bool = False,
 ) -> RenderedSide:
     """한 면을 인쇄용 이미지로 만든다.
 
     black_layer: 순수한 검정 글자·선·바코드·QR을 색 그림에서 빼고 `black`(검정 패널용)으로 따로 만든다.
+    photo_mask: 사진·그림이 보이는 부분을 `photo`로 함께 만든다(색 조정을 사진에만 하려고).
 
     design_mode: None이면 record가 없을 때만 자리표시를 그린다.
     crop_bleed: 문서에 도련이 있으면 칼선 안쪽만 남긴다. 결과는 정확히 `cut_pixel_size`다.
@@ -908,6 +937,7 @@ def render_side(
     painter = QPainter(color_image)
     masks = {"white": _MaskLayer(width, height), "uv": _MaskLayer(width, height)}
     black = _BlackLayer(width, height)
+    photo = _PhotoMask(width, height) if photo_mask else None
     try:
         if side.background:
             if side.background.startswith("#"):
@@ -917,6 +947,9 @@ def render_side(
                 if background is not None:
                     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
                     painter.drawImage(QRectF(0, 0, width, height), _prescaled(background, width, height))
+                    if photo is not None:
+                        photo.begin(True).drawImage(QRectF(0, 0, width, height),
+                                                    _prescaled(background, width, height))
                 else:
                     problems.append(f"배경 이미지를 찾을 수 없습니다: {side.background}")
 
@@ -932,11 +965,16 @@ def render_side(
                 rest = _without_ink(item)
                 if rest is not None:
                     paint_item(painter, rest, value, s, crop=crop, design_mode=design_mode)
+                    if photo is not None:
+                        paint_item(photo.begin(False), rest, value, s, crop=crop, design_mode=design_mode)
                 continue
             if item.layer == "color":
                 paint_item(
                     painter, item, value, s, crop=crop, design_mode=design_mode, problems=problems
                 )
+                if photo is not None:
+                    paint_item(photo.begin(item.kind == "image"), item, value, s, crop=crop,
+                               design_mode=design_mode)
                 if black.started:
                     # 검정 글자 위에 올라온 항목은 그 부분의 검정 잉크를 가린다.
                     paint_item(black.begin_erase(), item, value, s, crop=crop, design_mode=design_mode)
@@ -962,12 +1000,13 @@ def render_side(
         white_mask = masks["white"].finish()
         uv = masks["uv"].finish()
         black_mask = black.finish()
+        photo_image = photo.finish() if photo is not None else None
 
     if strict and problems:
         raise RenderError("\n".join(problems))
 
     result = RenderedSide(
-        color=_to_pil(color_image, "RGB"), white_mask=white_mask, uv=uv, black=black_mask,
+        color=_to_pil(color_image, "RGB"), white_mask=white_mask, uv=uv, black=black_mask, photo=photo_image,
         orientation=side.orientation, dpi=float(dpi), warnings=problems,
     )
     if crop_bleed:

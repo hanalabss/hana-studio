@@ -1,5 +1,6 @@
 """render_job: 사진 조정값 변환, 도련 처리, 지연 렌더링, 임시 파일 정리."""
 import os
+from contextlib import closing
 
 import pytest
 from PIL import Image
@@ -501,3 +502,39 @@ def test_mifare_is_skipped_without_capability_and_bad_value_fails_the_card(store
             job.render(0)
     finally:
         job.close()
+
+
+def _photo_under_text(tmp_path):
+    photo = tmp_path / "photo.png"
+    Image.new("RGB", (400, 300), (120, 100, 90)).save(photo)
+    document = presets.new_document(presets.CR80)
+    side = document.side("front")
+    side.add_item(ImageItem(x=5, y=5, w=40, h=30, fit="stretch", source=None, asset=str(photo)))
+    side.add_item(RectItem(x=10, y=10, w=10, h=10, fill="#808080", stroke_width_mm=0))
+    side.add_item(RectItem(x=60, y=10, w=10, h=10, fill="#808080", stroke_width_mm=0))
+    return document
+
+
+def test_color_adjustment_marks_only_the_visible_photo(tmp_path):
+    document = _photo_under_text(tmp_path)
+    with closing(RenderJob.for_copies(document, 1, PrintOptions(saturation=40))) as job:
+        front = job.render(0).front
+        with Image.open(front.photo_mask_path) as mask, Image.open(front.color_path) as color:
+            assert mask.size == color.size
+            scale = mask.width / 85.6
+            bleed = document.bleed_mm
+
+            def at(x_mm, y_mm):
+                return mask.getpixel((round((x_mm - bleed) * scale), round((y_mm - bleed) * scale)))
+
+            assert at(35, 25) == 255, "사진"
+            assert at(15, 15) == 0, "사진 위에 놓인 도형"
+            assert at(65, 15) == 0 and at(80, 45) == 0, "사진 밖의 도형과 바탕"
+        path = front.photo_mask_path
+        job.release(0)
+        assert not os.path.exists(path)
+
+
+def test_no_photo_mask_without_color_adjustment(tmp_path):
+    with closing(RenderJob.for_copies(_photo_under_text(tmp_path), 1, PrintOptions())) as job:
+        assert job.render(0).front.photo_mask_path is None
