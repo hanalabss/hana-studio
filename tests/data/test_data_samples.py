@@ -34,25 +34,25 @@ def import_sample(sample, tmp_path, name="sample.hsdata") -> DataStore:
 
 def test_default_sample_is_written_where_asked(tmp_path):
     sample = write_sample(tmp_path)
-    assert sample.workbook_path == tmp_path / "하나스튜디오 명단 예시.xlsx"
+    assert sample.workbook_path == tmp_path / "하나스튜디오 목록 예시.xlsx"
     assert sample.photo_dir == tmp_path / "사진 예시"
     assert sample.workbook_path.is_file() and sample.photo_dir.is_dir()
     assert sample.headers == list(DEFAULT_HEADERS) == ["이름", "부서", "직급", "사번"]
     assert sample.id_header == "사번" and sample.people == len(PEOPLE) == 10
     assert sample.missing_photo_id == MISSING_PHOTO_ID and sample.missing_photo_name == "서이슬"
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["사진 예시", "하나스튜디오 명단 예시.xlsx"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["사진 예시", "하나스튜디오 목록 예시.xlsx"]
 
 
 def test_workbook_opens_with_the_apps_importer(tmp_path):
     sample = write_sample(tmp_path)
     preview = preview_file(sample.workbook_path)
-    assert preview.kind == "excel" and preview.sheet == "명단" and preview.sheets == ["명단", "사용법"]
+    assert preview.kind == "excel" and preview.sheet == "목록" and preview.sheets == ["목록", "사용법"]
     assert preview.has_header and not preview.warnings and preview.blank_rows == 0
     assert [(c.name, c.type) for c in preview.columns] == [
         ("이름", "text"), ("부서", "text"), ("직급", "text"), ("사번", "text")]
     assert preview.total_rows == 10
     assert preview.rows[0] == ["김하늘", "경영지원팀", "사원", "HN260411"]
-    assert preview_excel(sample.workbook_path, sheet="명단").total_rows == 10
+    assert preview_excel(sample.workbook_path, sheet="목록").total_rows == 10
 
     with DataStore(tmp_path / "list.hsdata") as store:
         result = import_into(store, preview)
@@ -68,7 +68,7 @@ def test_workbook_opens_with_the_apps_importer(tmp_path):
 def test_id_cells_are_stored_as_text(tmp_path):
     sample = write_sample(tmp_path, ["이름", "사번", "전화번호"])
     workbook = load_workbook(sample.workbook_path)
-    sheet = workbook["명단"]
+    sheet = workbook["목록"]
     assert [cell.value for cell in sheet[1]] == ["이름", "사번", "전화번호"]
     for row in sheet.iter_rows(min_row=2):
         for cell in row:
@@ -83,7 +83,7 @@ def test_id_cells_are_stored_as_text(tmp_path):
 def test_header_row_is_styled_and_frozen(tmp_path):
     sample = write_sample(tmp_path)
     workbook = load_workbook(sample.workbook_path)
-    sheet = workbook["명단"]
+    sheet = workbook["목록"]
     assert sheet.freeze_panes == "A2" and not sheet.merged_cells.ranges
     for cell in sheet[1]:
         assert cell.font.bold and cell.fill.fill_type == "solid"
@@ -96,7 +96,7 @@ def test_guide_sheet_explains_in_plain_korean(tmp_path):
     workbook = load_workbook(sample.workbook_path)
     text = "\n".join(str(row[0].value or "") for row in workbook["사용법"].iter_rows())
     workbook.close()
-    assert "첫 줄에는 항목 이름" in text and "한 줄에 한 사람" in text
+    assert "첫 줄에는 항목 이름" in text and "카드 한 장에 들어갈 내용을 한 줄씩" in text
     assert "칸을 합치지 마세요" in text and ".xlsx" in text and ".csv" in text
     assert "사진 파일 이름을 사번과 같게: HN260417.jpg" in text
     assert "사진 예시" in text and "서이슬" in text
@@ -181,13 +181,13 @@ def test_unknown_headers_without_known_words_still_read_as_a_header(tmp_path):
 def test_existing_files_are_never_overwritten(tmp_path):
     first = write_sample(tmp_path)
     workbook = load_workbook(first.workbook_path)
-    workbook["명단"]["A2"] = "내가 고친 이름"
+    workbook["목록"]["A2"] = "내가 고친 이름"
     workbook.save(first.workbook_path)
     (first.photo_dir / "내 사진.txt").write_text("지우면 안 됨", encoding="utf-8")
     before = first.workbook_path.read_bytes()
 
     second = write_sample(tmp_path)
-    assert second.workbook_path.name == "하나스튜디오 명단 예시 (2).xlsx"
+    assert second.workbook_path.name == "하나스튜디오 목록 예시 (2).xlsx"
     assert second.photo_dir.name == "사진 예시 (2)"
     assert first.workbook_path.read_bytes() == before
     assert (first.photo_dir / "내 사진.txt").read_text(encoding="utf-8") == "지우면 안 됨"
@@ -196,8 +196,8 @@ def test_existing_files_are_never_overwritten(tmp_path):
     # 엑셀 파일만 지워도 사진 폴더가 남아 있으면 그 번호는 건너뛴다(둘은 늘 같은 번호)
     second.workbook_path.unlink()
     third = write_sample(tmp_path)
-    assert (third.workbook_path.name, third.photo_dir.name) == ("하나스튜디오 명단 예시 (3).xlsx", "사진 예시 (3)")
-    assert free_names(tmp_path) == (tmp_path / "하나스튜디오 명단 예시 (4).xlsx", tmp_path / "사진 예시 (4)")
+    assert (third.workbook_path.name, third.photo_dir.name) == ("하나스튜디오 목록 예시 (3).xlsx", "사진 예시 (3)")
+    assert free_names(tmp_path) == (tmp_path / "하나스튜디오 목록 예시 (4).xlsx", tmp_path / "사진 예시 (4)")
     text = "\n".join(str(r[0].value or "") for r in load_workbook(third.workbook_path)["사용법"].iter_rows())
     assert "'사진 예시 (3)' 폴더" in text
 

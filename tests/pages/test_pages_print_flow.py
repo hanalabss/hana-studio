@@ -18,14 +18,14 @@ def test_full_print_updates_rows_list_summary_and_history(env, workspace, servic
     handle = page.start_printing()
     assert handle is not None and page.state() == STATE_RUNNING
     assert page.stack.currentWidget() is page.run
-    assert page.run.title.text() == "이번에 뽑는 5명"
+    assert page.run.title.text() == "이번에 뽑는 5장"
     finish_job(env, page)
 
     assert [page.run.row_state(i) for i in range(5)] == [ROW_SUCCESS] * 5
     assert page.run.row_status(0) == "끝남"
     assert page.run.summary_headline.text() == "5장을 모두 뽑았습니다"
     assert not page.run.retry_button.isVisibleTo(page.run) and not page.run.continue_button.isVisibleTo(page.run)
-    assert changes, "명단 화면이 인쇄 상태를 다시 읽도록 알려야 한다"
+    assert changes, "목록 화면이 인쇄 상태를 다시 읽도록 알려야 한다"
     assert all(record["_printed"] for record in workspace.store.rows())
     jobs = history.list_jobs()
     assert len(jobs) == 1 and jobs[0].status == "completed" and jobs[0].success_cards == 5
@@ -33,7 +33,7 @@ def test_full_print_updates_rows_list_summary_and_history(env, workspace, servic
 
     page.back_to_ready()
     assert page.state() == STATE_READY
-    # 모두 뽑았으니 '아직 안 뽑은 사람'은 고를 수 없고 명단 전체가 기본이 된다.
+    # 모두 뽑았으니 '아직 안 뽑은 카드'은 고를 수 없고 목록 전체가 기본이 된다.
     assert not page.ready.mode_buttons["unprinted"].isEnabled()
     assert page.mode() == "all"
     assert page.ready.finding("already_printed") is not None
@@ -212,9 +212,15 @@ def test_next_job_can_be_queued_while_printing(env, workspace, services):
     assert page.waiting_jobs() == [second]
     assert page.stack.currentWidget() is page.run and page.state() == STATE_RUNNING
     assert "1개" in page.queue_label.text()
+    # 걸어 둔 작업이 인쇄 화면에도 목록으로 보인다(기록 화면의 '기다리는 중'과 같은 작업).
+    waiting = page.run.waiting_rows()
+    assert len(waiting) == 1 and page.run.waiting_box.isVisibleTo(page)
+    assert waiting[0]["cards"] == f"{second.total:,}장"
+    assert f"외 {len(ids) - 4:,}장" in waiting[0]["who"]
 
     gate.release.set()
     wait_until(env, lambda: page.job() is second)
+    assert page.run.waiting_rows() == [] and not page.run.waiting_box.isVisibleTo(page)
     wait_until(env, lambda: page.state() == STATE_DONE)
     assert page.waiting_jobs() == []
     assert not page.queue_bar.isVisibleTo(page)
@@ -236,9 +242,85 @@ def test_queued_job_can_be_removed_before_it_starts(env, workspace, services):
     workspace.set_checked_ids(ids[2:])
     page.refresh_now()
     second = page.start_printing()
+    assert len(page.run.waiting_rows()) == 1
     assert page.cancel_waiting() is True and page.waiting_jobs() == []
+    assert page.run.waiting_rows() == [] and not page.run.waiting_box.isVisibleTo(page)
     gate.release.set()
     finish_job(env, page)
     printed = [r["_printed"] for r in workspace.store.rows()]
     assert printed[:2] == [True, True] and not any(printed[2:])
     assert not second.is_active
+
+
+def test_history_uses_saved_design_file_name(env, workspace, services, history, tmp_path):
+    """저장한 디자인으로 뽑으면 기록에 카드 이름 대신 위쪽 줄에 보이는 파일 이름(확장자 뺌)이 남는다."""
+    page = make_page(env, workspace, services)
+    editor = workspace.editor
+    card_name = editor.document.name
+    page.start_printing()
+    finish_job(env, page)
+    assert history.list_jobs()[0].name == card_name          # 저장하지 않은 카드: 카드 이름
+
+    page.back_to_ready()
+    editor.save(str(tmp_path / "영업팀_사원증.hsd"))
+    page.refresh_now()
+    page.acknowledge_warnings(True)
+    page.start_printing()
+    finish_job(env, page)
+    assert history.list_jobs()[0].name == "영업팀_사원증"
+
+
+def test_composing_survives_when_queued_job_takes_over(env, workspace, services):
+    """다음 작업을 고르는 도중에 앞 작업이 끝나고 걸어 둔 작업이 시작돼도, 고르던 화면에서 쫓겨나지 않는다."""
+    from printer import registry
+
+    gate = Gate(registry, hold_on=1)
+    page = make_page(env, workspace, services)
+    ids = workspace.store.ids()
+    workspace.set_checked_ids(ids[:1])
+    page.refresh_now()
+    page.start_printing()
+    wait_until(env, gate.entered.is_set)
+    page.compose_next()
+    workspace.set_checked_ids(ids[1:2])
+    page.refresh_now()
+    second = page.start_printing()
+    page.compose_next()                       # 세 번째 작업을 고르는 중
+    workspace.set_checked_ids(ids[2:4])
+    page.refresh_now()
+    gate.release.set()
+    wait_until(env, lambda: page.job() is second)
+    assert page.stack.currentWidget() is page.ready
+    assert "다음 작업으로 걸기" in page.ready.start_button.text()
+    assert page.card_count() == 2
+    third = page.start_printing()
+    assert third is not None and page.waiting_jobs() == [third]
+    finish_job(env, page)
+    assert second.success_count == 1 and third.success_count == 2
+
+
+def test_composing_becomes_normal_start_when_printing_ends(env, workspace, services):
+    """다음 작업을 고르는 도중에 인쇄가 다 끝나면, 고르던 카드는 그대로 두고 버튼이 '인쇄 시작'으로 바뀌어 바로 뽑을 수 있다."""
+    from printer import registry
+    from ui.pages.printing import STATE_READY
+
+    gate = Gate(registry, hold_on=1)
+    page = make_page(env, workspace, services)
+    ids = workspace.store.ids()
+    workspace.set_checked_ids(ids[:1])
+    page.refresh_now()
+    first = page.start_printing()
+    wait_until(env, gate.entered.is_set)
+    page.compose_next()
+    workspace.set_checked_ids(ids[1:3])
+    page.refresh_now()
+    gate.release.set()
+    wait_until(env, lambda: not first.is_active and page.state() == STATE_READY)
+    assert page.stack.currentWidget() is page.ready
+    assert not page.queue_bar.isVisibleTo(page)
+    assert page.card_count() == 2
+    assert page.ready.start_button.text() == "2장 인쇄 시작"
+    second = page.start_printing()
+    assert second is not None and second.id != first.id
+    finish_job(env, page)
+    assert second.success_count == 2

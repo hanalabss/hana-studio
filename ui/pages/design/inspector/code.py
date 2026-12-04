@@ -69,10 +69,10 @@ QR_LEVEL_OPTIONS = (
 class CodeSection(Section):
     def __init__(self, context: InspectorContext, parent: QWidget | None = None) -> None:
         super().__init__(context, parent)
-        self.source_control = SegmentedControl([("fixed", "직접 입력"), ("column", "명단 항목")], stretch=True)
+        self.source_control = SegmentedControl([("fixed", "직접 입력"), ("column", "목록 항목")], stretch=True)
         self.source_control.currentChanged.connect(self.set_mode)
         self.column_combo = ColumnCombo()
-        self.column_combo.setAccessibleName("담을 명단 항목")
+        self.column_combo.setAccessibleName("담을 목록 항목")
         self.column_combo.activated.connect(lambda _i: self.set_column(self.column_combo.column()))
         self.data_label = label("", "label")
         self.data_edit = QLineEdit()
@@ -122,7 +122,7 @@ class CodeSection(Section):
             column = next(iter(sorted(item.source.columns())), "")
             names = [name for name, kind in self.context.columns() if kind != "photo"]
             self.column_combo.set_columns(names, column, self.context.has_list())
-            self.data_label.setText("예시 값 (명단을 보지 않을 때 보여 줄 값)")
+            self.data_label.setText("예시 값 (목록을 보지 않을 때 보여 줄 값)")
         else:
             self.data_label.setText("바코드에 담을 글자" if is_barcode else "코드에 담을 글자나 주소")
         self.data_edit.setAccessibleName(self.data_label.text())

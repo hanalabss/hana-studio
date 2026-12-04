@@ -16,7 +16,7 @@ from services.render_job import PrintOptions
 
 @pytest.fixture
 def workspace(tmp_path, store, document):
-    """프로젝트 폴더: 디자인(.hsd)과 명단(.hsdata)이 같이 들어 있다."""
+    """프로젝트 폴더: 디자인(.hsd)과 목록(.hsdata)이 같이 들어 있다."""
     folder = tmp_path / "사원증 작업"
     folder.mkdir()
     design_path = folder / "design.hsd"
@@ -91,7 +91,7 @@ def test_absolute_path_that_moved_with_the_project_is_found_beside_it(tmp_path, 
     opened = Project.open(project_file)
     assert opened.design_path == str(design_path)
     assert opened.data_path is None
-    with pytest.raises(ProjectError, match="명단 파일"):
+    with pytest.raises(ProjectError, match="목록 파일"):
         opened.open_store()
 
 

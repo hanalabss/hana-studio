@@ -31,7 +31,7 @@ ROWS = [[p["이름"], p["부서"], p["직급"], p["사번"], p["입사일"]] for
 
 @pytest.fixture
 def cp949_csv(tmp_path):
-    path = tmp_path / "신입사원_명단.csv"
+    path = tmp_path / "신입사원_목록.csv"
     lines = [",".join(HEADERS)] + [",".join(row) for row in ROWS]
     path.write_bytes("\r\n".join(lines).encode("cp949"))
     return path
@@ -44,7 +44,7 @@ def xlsx(tmp_path):
     workbook = Workbook()
     first = workbook.active
     first.title = "안내"
-    first.append(["2026년 신입사원 명단입니다"])
+    first.append(["2026년 신입사원 목록입니다"])
     sheet = workbook.create_sheet("신입사원")
     sheet.append(HEADERS)
     for row in ROWS:
@@ -52,7 +52,7 @@ def xlsx(tmp_path):
     old = workbook.create_sheet("퇴사자")
     old.append(HEADERS)
     old.append(["한퇴사", "영업1팀", "과장", "HN100001", "2010-01-04"])
-    path = tmp_path / "신입사원_명단.xlsx"
+    path = tmp_path / "신입사원_목록.xlsx"
     workbook.save(path)
     return path
 
@@ -171,7 +171,7 @@ def test_wizard_imports_a_cp949_csv_into_a_new_list(empty_page, workspace, cp949
     original = cp949_csv.read_bytes()
     wizard = open_wizard(empty_page, cp949_csv)
     assert wizard.page_index() == PAGE_FILE
-    assert wizard.title() == "신입사원_명단.csv에서 8명을 찾았습니다"
+    assert wizard.title() == "신입사원_목록.csv에서 8줄을 찾았습니다"
     assert wizard.preview.encoding == "cp949" and wizard.preview.delimiter == ","
     assert wizard.preview_table.rowCount() == 8
     assert [wizard.preview_table.horizontalHeaderItem(i).text() for i in range(5)] == HEADERS
@@ -185,36 +185,36 @@ def test_wizard_imports_a_cp949_csv_into_a_new_list(empty_page, workspace, cp949
 
     wizard.go_next()
     assert wizard.page_index() == PAGE_MATCH
-    assert wizard.title() == "신입사원_명단.csv에서 8명을 가져옵니다"
+    assert wizard.title() == "신입사원_목록.csv에서 8줄을 가져옵니다"
     assert wizard.mapping() == {"이름": "성명", "부서": "소속부서", "직급": "직급", "사번": "사원번호"}
     assert "카드의 칸 4개를 파일의 열과 맞췄습니다" in wizard.description()
     assert wizard.rest_check.isChecked() and "입사일" in wizard.rest_check.text()
-    assert not wizard.mode_card.isVisibleTo(wizard)                  # 새 명단이라 물을 것이 없다
+    assert not wizard.mode_card.isVisibleTo(wizard)                  # 새 목록이라 물을 것이 없다
     assert wizard.photo_card.isVisibleTo(wizard)
     assert wizard.photo_source_combo.currentData() == "사원번호"
-    assert wizard.next_button.text() == "8명 가져오기"
+    assert wizard.next_button.text() == "8줄 가져오기"
     assert wizard.sample_card.image() is not None
     assert wizard.sample_record()["이름"] == "강민서"
 
     wizard.set_photo_folder(photo_folder)
     assert wizard.photo_counts() == (6, 2)
-    assert "8명 중 6명은 찾았고, 2명은 못 찾았습니다 (문서윤, 서지안)" in wizard.photo_status.text()
+    assert "8줄 중 6줄은 찾았고, 2줄은 못 찾았습니다 (문서윤, 서지안)" in wizard.photo_status.text()
     assert wizard.sample_record()["사진"] == str(photo_folder / "HN260415.png")
 
     wizard.start_import()
     assert wizard.wait_idle()
     assert wizard.page_index() == PAGE_DONE
-    assert wizard.title() == "신입사원_명단.csv에서 8명을 가져왔습니다"
+    assert wizard.title() == "신입사원_목록.csv에서 8줄을 가져왔습니다"
     assert wizard.outcome.result.inserted == 8
     assert (wizard.outcome.photo_found, wizard.outcome.photo_missing) == (6, 2)
-    assert wizard.next_button.text() == "명단 보기"
+    assert wizard.next_button.text() == "목록 보기"
     assert wizard.done_cards[0].image() is not None
 
     wizard.go_next()
     pump(qapp)
     store = workspace.store
     assert store is not None and store is wizard.store
-    assert Path(store.path) == tmp_path / "lists" / "신입사원_명단.hsdata"
+    assert Path(store.path) == tmp_path / "lists" / "신입사원_목록.hsdata"
     assert store.column_names() == ["이름", "부서", "직급", "사번", "입사일", "사진"]
     assert store.column("사진").type == "photo" and store.column("입사일").type == "date"
     assert store.column("사진").options["folder"] == str(photo_folder)
@@ -238,7 +238,7 @@ def test_wizard_shows_details_when_detection_is_uncertain(empty_page, tmp_path):
     assert not wizard.header_check.isChecked()
     assert wizard.detail_box.isVisibleTo(wizard)                     # 확실하지 않으면 펼쳐서 묻는다
     assert "첫 줄이 제목인지" in wizard.file_banner.text()
-    assert wizard.title().endswith("2명을 찾았습니다")
+    assert wizard.title().endswith("2줄을 찾았습니다")
 
     wizard.header_check.click()                                     # 첫 줄을 제목으로
     assert wizard.wait_idle()
@@ -281,7 +281,7 @@ def test_wizard_imports_a_multi_sheet_xlsx(empty_page, workspace, xlsx, photo_fo
     wizard.sheet_combo.activated.emit(index)
     assert wizard.wait_idle()
     assert wizard.preview.sheet == "신입사원" and wizard.preview.total_rows == 8
-    assert wizard.title() == "신입사원_명단.xlsx에서 8명을 찾았습니다"
+    assert wizard.title() == "신입사원_목록.xlsx에서 8줄을 찾았습니다"
     assert not wizard.text_row.isVisibleTo(wizard)                   # 엑셀에는 글자·구분 설정이 없다
 
     wizard.go_next()
@@ -313,7 +313,7 @@ def test_sample_card_steps_through_people(empty_page, xlsx):
     wizard.reject()
 
 
-# ---------------------------------------------------------------- 이미 있는 명단에 다시 가져오기
+# ---------------------------------------------------------------- 이미 있는 목록에 다시 가져오기
 
 def test_reimport_append_skips_people_already_there(page, workspace, cp949_csv, tmp_path, qapp):
     more = tmp_path / "추가.csv"
@@ -323,7 +323,7 @@ def test_reimport_append_skips_people_already_there(page, workspace, cp949_csv, 
     wizard.go_next()
     assert wizard.mode_card.isVisibleTo(wizard)
     assert wizard.mode_control.current() == "append"
-    assert wizard.mode_hint.text() == "지금 있는 8명은 그대로 두고, 그 뒤에 2명을 더합니다."
+    assert wizard.mode_hint.text() == "지금 있는 8줄은 그대로 두고, 그 뒤에 2줄을 더합니다."
     assert wizard.mapping()["이름"] == "성명" and wizard.mapping()["입사일"] == "입사일"
     assert wizard.key_combo.currentData() == "사번"
     assert not wizard.key_combo.isEnabled()
@@ -345,8 +345,8 @@ def test_reimport_replace_spells_out_the_consequence(page, workspace, cp949_csv,
     wizard = open_wizard(page, cp949_csv)
     wizard.go_next()
     wizard.mode_control.set_current("replace")
-    assert "지금 있는 8명을 모두 지우고" in wizard.mode_hint.text() and "되돌릴 수 없습니다" in wizard.mode_hint.text()
-    assert wizard.next_button.text() == "8명으로 바꾸기"
+    assert "지금 있는 8줄을 모두 지우고" in wizard.mode_hint.text() and "되돌릴 수 없습니다" in wizard.mode_hint.text()
+    assert wizard.next_button.text() == "8줄로 바꾸기"
     assert not wizard.skip_check.isEnabled()
     wizard.start_import()
     assert wizard.wait_idle()

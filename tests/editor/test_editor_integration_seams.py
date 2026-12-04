@@ -1,4 +1,4 @@
-"""디자인 화면이 기대는 편집기 공개 API: 작업 폴더, 글자 확정, extra 저장, 카드 설정과 재배치, 명단 항목 표시."""
+"""디자인 화면이 기대는 편집기 공개 API: 작업 폴더, 글자 확정, extra 저장, 카드 설정과 재배치, 목록 항목 표시."""
 
 import numpy as np
 import pytest
@@ -217,7 +217,7 @@ def test_reflow_moves_locked_items_and_keeps_selection(controller, laid_out):
     assert (corner.x, corner.y) == (52.0, 44.0) and controller.selection == [corner.id]
 
 
-# ---------------------------------------------------------------- 명단 항목 표시(옅은 노랑)
+# ---------------------------------------------------------------- 목록 항목 표시(옅은 노랑)
 
 def _yellowish(color: QColor) -> bool:
     return color.red() > 235 and color.green() > 220 and color.blue() < color.red() - 25
@@ -259,7 +259,7 @@ def test_bound_fields_show_a_soft_yellow_tint_until_selected(editor, fields):
     controller.clear_selection()
     assert _yellowish(_probe(editor, bound))
 
-    controller.set_source([bound.id], None)                    # 명단과 끊으면 사라진다
+    controller.set_source([bound.id], None)                    # 목록과 끊으면 사라진다
     controller.clear_selection()
     assert _probe(editor, bound).name() == "#ffffff"
     controller.undo_stack.undo()

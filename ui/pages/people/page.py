@@ -72,7 +72,7 @@ class PeoplePage(BasePage):
     """workspace의 명단을 보여 주고 고친다. 보는 조건과 체크한 사람은 workspace에 그대로 알린다."""
 
     def __init__(self, workspace, parent: QWidget | None = None, settings=None):
-        super().__init__("명단", parent)
+        super().__init__("목록", parent)
         self.workspace = workspace
         self._settings = settings
         self.photos = PhotoIndex()
@@ -132,14 +132,14 @@ class PeoplePage(BasePage):
 
         head = QHBoxLayout()
         head.setSpacing(SPACE["md"])
-        self.title_label = label("명단", "heading")
+        self.title_label = label("목록", "heading")
         head.addWidget(self.title_label)
         self.stats_label = label("", "muted")
         head.addWidget(self.stats_label)
         head.addStretch(1)
         self.import_button = SecondaryButton("엑셀·CSV 가져오기", icon="import")
         self.import_button.clicked.connect(lambda: self.start_import())
-        self.add_button = SecondaryButton("한 명 추가", icon="plus")
+        self.add_button = SecondaryButton("한 줄 추가", icon="plus")
         self.add_button.clicked.connect(lambda: self.add_person())
         self.more_button = SecondaryButton("더 보기", icon="chevron-down")
         self.more_button.clicked.connect(self._show_more_menu)
@@ -151,7 +151,7 @@ class PeoplePage(BasePage):
         tools.setSpacing(SPACE["sm"])
         self.search_field = SearchField("이름, 부서, 사번으로 찾기")
         self.search_field.setFixedWidth(280)
-        self.search_field.setAccessibleName("명단에서 찾기")
+        self.search_field.setAccessibleName("목록에서 찾기")
         self.search_field.textChanged.connect(lambda *_: self._search_timer.start())
         self.search_field.returnPressed.connect(lambda: self.set_search(self.search_field.text()))
         self.search_field.installEventFilter(self)
@@ -258,16 +258,16 @@ class PeoplePage(BasePage):
         store = self.store
         back = FooterAction("이전: 카드 꾸미기", lambda: self._navigate(PAGE_DESIGN), "secondary")
         if store is None:
-            hint = "명단을 넣으면 사람마다 이름과 사진이 다른 카드를 뽑을 수 있습니다."
+            hint = "목록을 넣으면 줄마다 이름과 사진이 다른 카드를 뽑을 수 있습니다."
             forward = FooterAction("다음: 인쇄하기", lambda: self._navigate(PAGE_PRINT), enabled=False,
-                                   tooltip="먼저 명단을 넣어 주세요.")
+                                   tooltip="먼저 목록을 넣어 주세요.")
         else:
             checked = self.model.checked_ids()
             count = len(checked)
             if count == 0:
-                hint = "인쇄할 사람의 왼쪽 칸을 체크하세요. 표 맨 위 칸을 누르면 보이는 사람을 모두 고릅니다."
+                hint = "인쇄할 줄의 왼쪽 칸을 체크하세요. 표 맨 위 칸을 누르면 보이는 줄을 모두 고릅니다."
                 forward = FooterAction("다음: 인쇄하기", lambda: self._navigate(PAGE_PRINT), enabled=False,
-                                       tooltip="인쇄할 사람을 한 명 이상 체크하면 넘어갈 수 있습니다.")
+                                       tooltip="인쇄할 줄을 하나 이상 체크하면 넘어갈 수 있습니다.")
             else:
                 missing = len(checked & self._missing_ids())
                 hint = f"{people(count)}을 골랐습니다."
@@ -290,7 +290,7 @@ class PeoplePage(BasePage):
         if not Path(path).exists():
             storage.forget_list(path, self._settings)
             self._refresh_empty_view()
-            self.toast("그 명단 파일이 없어졌습니다. 옮겼거나 지운 것 같습니다.", "warn")
+            self.toast("그 목록 파일이 없어졌습니다. 옮겼거나 지운 것 같습니다.", "warn")
             return False
         try:
             store = DataStore(path)
@@ -317,7 +317,7 @@ class PeoplePage(BasePage):
                 for name in DEFAULT_COLUMNS:
                     store.add_column(name)
         except (DataError, OSError) as exc:
-            self.toast(f"명단을 만들 수 없습니다. {exc}", "error")
+            self.toast(f"목록을 만들 수 없습니다. {exc}", "error")
             return
         self.workspace.set_store(store)
         if open_form:
@@ -348,7 +348,7 @@ class PeoplePage(BasePage):
         self.commit_pending_delete()
         if path is None:
             start = str(Path(self._design_path()).parent) if self._design_path() else ""
-            path, _ = QFileDialog.getOpenFileName(self, "명단 파일 고르기", start, FILE_FILTER)
+            path, _ = QFileDialog.getOpenFileName(self, "목록 파일 고르기", start, FILE_FILTER)
             if not path:
                 return None
         wizard = ImportWizard(self.workspace, self._create_store, self)
@@ -457,11 +457,11 @@ class PeoplePage(BasePage):
 
     def _refresh_empty_view(self) -> None:
         self.empty_view.set_recent(storage.recent_lists(self._design_path(), self._settings))
-        folder = storage.new_list_path(self._design_path(), "명단").parent
+        folder = storage.new_list_path(self._design_path(), "목록").parent
         if self._design_path():
-            where = f"명단은 카드 파일과 같은 폴더({folder})에 알아서 저장됩니다."
+            where = f"목록은 카드 파일과 같은 폴더({folder})에 알아서 저장됩니다."
         else:
-            where = f"명단은 알아서 저장됩니다. 저장 위치: {folder}"
+            where = f"목록은 알아서 저장됩니다. 저장 위치: {folder}"
         self.empty_view.set_details(where)
 
     # ================================================================ 보기 조건
@@ -575,7 +575,7 @@ class PeoplePage(BasePage):
         existing = set(store.ids())
         ids = [i for i in wanted if i in existing]
         if not ids:
-            self.toast("그 사람들은 지금 열려 있는 명단에 없습니다.", "warn")
+            self.toast("그 줄들은 지금 열려 있는 목록에 없습니다.", "warn")
             return False
         self._chip, self._condition, self._search = CHIP_ALL, None, ""
         for name, chip in self.chips.items():
@@ -587,7 +587,7 @@ class PeoplePage(BasePage):
         self._people_ids = ids
         text = note or f"확인할 {people(len(ids))}만 보고 있습니다. 다 보았으면 '전체 보기'를 누르세요."
         if len(ids) < len(wanted):
-            text += f" 나머지 {people(len(wanted) - len(ids))}은 명단에서 지워져 보이지 않습니다."
+            text += f" 나머지 {people(len(wanted) - len(ids))}은 목록에서 지워져 보이지 않습니다."
         self.people_banner.set_text(text)
         self.people_banner.setVisible(True)
         self._select_all_banner = False
@@ -678,7 +678,7 @@ class PeoplePage(BasePage):
             self.condition_button.setToolTip(describe_filter(self._condition))
         else:
             self.condition_button.setText("조건으로 찾기")
-            self.condition_button.setToolTip("부서가 영업팀인 사람처럼, 조건을 정해서 찾습니다.")
+            self.condition_button.setToolTip("부서가 영업팀인 줄처럼, 조건을 정해서 찾습니다.")
         self.condition_clear.setVisible(self._condition is not None)
 
         filtered = self.model.view_filter is not None and (self._chip != CHIP_ALL or self._search.strip()
@@ -689,16 +689,16 @@ class PeoplePage(BasePage):
             if filtered:
                 self.select_banner.set_text(f"현재 조건의 {people(shown)}을 모두 선택했습니다.")
             else:
-                self.select_banner.set_text(f"{people(shown)}을 모두 선택했습니다. 빼고 싶은 사람은 체크를 지우세요.")
+                self.select_banner.set_text(f"{people(shown)}을 모두 선택했습니다. 빼고 싶은 줄은 체크를 지우세요.")
         self.select_banner.setVisible(show_banner)
 
         if shown == 0:
             if total == 0:
                 self.blank_title.setText("아직 아무도 없습니다")
-                self.blank_text.setText("한 명씩 직접 넣거나, 위의 '엑셀·CSV 가져오기'로 한꺼번에 넣을 수 있습니다.")
-                self.blank_button.setText("한 명 추가")
+                self.blank_text.setText("한 줄씩 직접 넣거나, 위의 '엑셀·CSV 가져오기'로 한꺼번에 넣을 수 있습니다.")
+                self.blank_button.setText("한 줄 추가")
             else:
-                self.blank_title.setText("맞는 사람이 없습니다")
+                self.blank_title.setText("맞는 줄이 없습니다")
                 self.blank_text.setText("찾는 글자나 조건을 바꿔 보세요.")
                 self.blank_button.setText("전체 보기")
         self.blank.setVisible(shown == 0)
@@ -727,18 +727,18 @@ class PeoplePage(BasePage):
         fields = design_fields(self.workspace.editor.document)
         for f in fields:
             if f.name not in names:
-                result.append(Issue("unmatched_field", f"카드의 '{f.name}' 칸에 넣을 항목이 명단에 없습니다.",
+                result.append(Issue("unmatched_field", f"카드의 '{f.name}' 칸에 넣을 항목이 목록에 없습니다.",
                                     "맞추기", f.name))
         missing = len(self._missing_ids())
         if missing:
-            result.append(Issue("missing_photo", f"사진이 없는 사람이 {people(missing)} 있습니다.", "모아 보기"))
+            result.append(Issue("missing_photo", f"{people(missing)}에 사진이 없습니다.", "모아 보기"))
         for f in fields:
             if f.name not in names or f.is_photo:
                 continue
             empty = Condition(f.name, "empty")
             count = store.count(empty if base is None else all_of(base, empty))
             if count:
-                result.append(Issue("empty_field", f"{josa(f.name, '이', '가')} 비어 있는 사람이 {people(count)} 있습니다.",
+                result.append(Issue("empty_field", f"{people(count)}에 {josa(f.name, '이', '가')} 비어 있습니다.",
                                     "모아 보기", f.name))
         return result
 
@@ -778,7 +778,7 @@ class PeoplePage(BasePage):
             self.toast(str(exc), "error")
             return
         self.workspace.notify_columns_changed()
-        self.toast(f"카드의 '{field_name}' 칸을 명단과 맞췄습니다.", "ok")
+        self.toast(f"카드의 '{field_name}' 칸을 목록과 맞췄습니다.", "ok")
 
     # ================================================================ 체크
     def _on_checked_changed(self) -> None:
@@ -843,9 +843,9 @@ class PeoplePage(BasePage):
             return
         total = store.count()
         if ask and not confirm(
-                self, "모든 사람의 사진을 똑같이 맞출까요?",
-                f"{people(total)} 모두의 사진을 지금 이 사람과 같은 크기와 위치로 맞춥니다. "
-                "사람마다 따로 맞춰 둔 것은 사라집니다.", f"{people(total)}에게 적용"):
+                self, "모든 줄의 사진을 똑같이 맞출까요?",
+                f"{people(total)} 모두의 사진을 지금 이 줄과 같은 크기와 위치로 맞춥니다. "
+                "줄마다 따로 맞춰 둔 것은 사라집니다.", f"{people(total)}에 적용"):
             return
         if adjustment == PhotoAdjustment():
             store.clear_photo_adjustments(column)
@@ -864,9 +864,9 @@ class PeoplePage(BasePage):
             return None
         total = store.count()
         if ask and not confirm(
-                self, "모든 사람의 사진을 얼굴에 맞출까요?",
-                f"{people(total)}의 사진에서 얼굴을 찾아 사람마다 크기와 위치를 맞춥니다. "
-                "얼굴을 찾은 사람은 직접 맞춰 둔 것이 바뀌고, 못 찾은 사람은 그대로 둡니다.",
+                self, "모든 줄의 사진을 얼굴에 맞출까요?",
+                f"{people(total)}의 사진에서 얼굴을 찾아 줄마다 크기와 위치를 맞춥니다. "
+                "얼굴을 찾은 사진은 직접 맞춰 둔 것이 바뀌고, 못 찾은 사진은 그대로 둡니다.",
                 "얼굴에 맞추기"):
             return None
         dialog = QProgressDialog("사진에서 얼굴을 찾고 있습니다…", "그만두기", 0, max(1, total), self)
@@ -893,7 +893,7 @@ class PeoplePage(BasePage):
         if result.no_face:
             skipped.append(f"얼굴을 못 찾은 사진 {len(result.no_face)}장")
         if result.no_photo:
-            skipped.append(f"사진 없음 {len(result.no_photo)}명")
+            skipped.append(f"사진 없음 {len(result.no_photo)}줄")
         if skipped:
             message += " " + ", ".join(skipped) + "은 그대로 두었습니다."
         self.toast(message, "ok" if result.fitted else "warn")
@@ -963,9 +963,9 @@ class PeoplePage(BasePage):
             self.table.go_to_row(min(max(0, row), self.model.rowCount() - 1))
         self._sync_all()
         if len(targets) == 1 and names[0]:
-            text = f"{names[0]} 님을 명단에서 지웠습니다."
+            text = f"'{names[0]}' 줄을 목록에서 지웠습니다."
         else:
-            text = f"{people(len(targets))}을 명단에서 지웠습니다."
+            text = f"{people(len(targets))}을 목록에서 지웠습니다."
         toast = self.toast(text, "info", "되돌리기", self.undo_delete, timeout_ms=8000)
         toast.closed.connect(lambda t=tuple(targets): self._toast_closed(t))
         return len(targets)
@@ -1055,7 +1055,7 @@ class PeoplePage(BasePage):
         """
         store = self.store
         if store is None:
-            self.toast("붙여 넣으려면 먼저 명단을 열거나 만드세요.", "warn")
+            self.toast("붙여 넣으려면 먼저 목록을 열거나 만드세요.", "warn")
             return None
         grid = parse_tsv(QApplication.clipboard().text() if text is None else text)
         if not grid:
@@ -1311,8 +1311,8 @@ class PeoplePage(BasePage):
             return
         menu = QMenu(self)
         if spec.kind == KIND_STATUS:
-            menu.addAction("인쇄 안 한 사람부터 보기", lambda: self.model.sort(section, Qt.AscendingOrder))
-            menu.addAction("인쇄한 사람부터 보기", lambda: self.model.sort(section, Qt.DescendingOrder))
+            menu.addAction("인쇄 안 한 줄부터 보기", lambda: self.model.sort(section, Qt.AscendingOrder))
+            menu.addAction("인쇄한 줄부터 보기", lambda: self.model.sort(section, Qt.DescendingOrder))
             menu.addSeparator()
             menu.addAction("인쇄 기록 지우기…", lambda: self.reset_print_status())
             menu.exec(pos)
@@ -1349,14 +1349,14 @@ class PeoplePage(BasePage):
         count = len(ids)
         menu = QMenu(self)
         if count == 1:
-            menu.addAction("이 사람 고치기…", lambda: self.edit_person_at(index.row()))
+            menu.addAction("이 줄 고치기…", lambda: self.edit_person_at(index.row()))
             for spec in self.model.specs:
                 if spec.kind == KIND_FIELD and spec.is_photo:
                     menu.addAction(f"카메라로 '{spec.name}' 찍기…",
                                    lambda r=index.row(), n=spec.name: self.take_photo_for(r, n))
         all_checked = all(self.model.is_checked(i) for i in ids)
-        who = "이 사람" if count == 1 else f"고른 {people(count)}"
-        menu.addAction(f"{who} 인쇄에서 빼기" if all_checked else f"{who} 인쇄할 사람으로 체크",
+        who = "이 줄" if count == 1 else f"고른 {people(count)}"
+        menu.addAction(f"{who} 인쇄에서 빼기" if all_checked else f"{who} 인쇄할 줄로 체크",
                        lambda: self.model.set_checked(ids, not all_checked))
         menu.addSeparator()
         menu.addAction(f"{who} 복사 (엑셀에 붙여 넣기용)	Ctrl+C", lambda: self.copy_people(ids))
@@ -1371,7 +1371,7 @@ class PeoplePage(BasePage):
         if store is None:
             return
         menu = QMenu(self)
-        menu.addAction("명단 내보내기…", lambda: self.export_dialog())
+        menu.addAction("목록 내보내기…", lambda: self.export_dialog())
         menu.addSeparator()
         menu.addAction("항목 추가…", lambda: self.add_column())
         hidden = self.model.hidden_columns()
@@ -1387,14 +1387,14 @@ class PeoplePage(BasePage):
         menu.addAction(f"선택한 {people(checked)}의 인쇄 기록 지우기…" if checked else "인쇄 기록 모두 지우기…",
                        lambda: self.reset_print_status())
         menu.addSeparator()
-        menu.addAction("명단 파일이 있는 곳 보기", self._show_location)
-        menu.addAction("이 명단 닫기", self.close_list)
+        menu.addAction("목록 파일이 있는 곳 보기", self._show_location)
+        menu.addAction("이 목록 닫기", self.close_list)
         menu.exec(self.more_button.mapToGlobal(QPoint(0, self.more_button.height() + 4)))
 
     def _show_location(self) -> None:
         store = self.store
         if store is not None:
-            inform(self, "명단 파일이 있는 곳",
+            inform(self, "목록 파일이 있는 곳",
                    f"{store.path}\n\n고친 내용은 바로바로 이 파일에 저장됩니다. 따로 저장할 필요가 없습니다.")
 
     # ================================================================ 내보내기, 인쇄 기록
@@ -1423,9 +1423,9 @@ class PeoplePage(BasePage):
         if dialog.exec() != QDialog.Accepted:
             return
         suffix = dialog.file_format()
-        name = f"{Path(store.path).stem}.{suffix}" if store.path != ":memory:" else f"명단.{suffix}"
+        name = f"{Path(store.path).stem}.{suffix}" if store.path != ":memory:" else f"목록.{suffix}"
         kinds = "엑셀 파일 (*.xlsx)" if suffix == "xlsx" else "CSV 파일 (*.csv)"
-        path, _ = QFileDialog.getSaveFileName(self, "명단 내보내기", name, kinds)
+        path, _ = QFileDialog.getSaveFileName(self, "목록 내보내기", name, kinds)
         if not path:
             return
         if not path.lower().endswith("." + suffix):
@@ -1446,7 +1446,7 @@ class PeoplePage(BasePage):
         targets = list(ids) if ids is not None else sorted(self.model.checked_ids())
         everyone = not targets
         count = store.count() if everyone else len(targets)
-        who = f"모든 사람({people(count)})" if everyone else f"선택한 {people(count)}"
+        who = f"모든 줄({people(count)})" if everyone else f"선택한 {people(count)}"
         if ask and not confirm(
                 self, "인쇄 기록을 지울까요?",
                 f"{who}의 인쇄 기록을 지웁니다. 모두 '아직'으로 돌아가고, 언제 몇 장 뽑았는지는 되돌릴 수 없습니다.",

@@ -52,7 +52,7 @@ class SampleSavedDialog(Dialog):
 
     def __init__(self, sample: SampleFiles, parent: QWidget | None = None):
         super().__init__("예시 파일을 저장했습니다",
-                         "엑셀로 열어 보고, 같은 모양으로 우리 명단을 만들면 됩니다.", parent, width=600)
+                         "엑셀로 열어 보고, 같은 모양으로 우리 목록을 만들면 됩니다.", parent, width=600)
         self.setModal(True)
         self.sample = sample
         box = Card(padding=SPACE["md"], sunken=True, spacing=SPACE["sm"])
@@ -61,7 +61,7 @@ class SampleSavedDialog(Dialog):
         box.body.addWidget(self.folder_label)
         found = sample.people - 1
         self.lines = [
-            ("people", f"{sample.workbook_path.name}: 지어낸 {people(sample.people)}의 명단"),
+            ("people", f"{sample.workbook_path.name}: 지어낸 {people(sample.people)}의 목록"),
             ("image", f"{sample.photo_dir.name} 폴더: 사진 {found}장. 파일 이름이 {sample.id_header}"
                       f"{'과' if has_final_consonant(sample.id_header) else '와'} 같습니다."),
             ("info", f"{sample.missing_photo_name} 님 사진은 일부러 뺐습니다. 사진 없는 사람의 예시입니다."),
@@ -79,7 +79,7 @@ class SampleSavedDialog(Dialog):
         self.open_button.clicked.connect(self.open_folder)
         self.close_button = self.add_button("닫기", "secondary", "reject")
         self.try_button = self.add_button(TRY_BUTTON_TEXT, "primary", "accept", default=True)
-        self.try_button.setToolTip("방금 저장한 예시 명단과 사진으로 가져오기를 해 봅니다.")
+        self.try_button.setToolTip("방금 저장한 예시 목록과 사진으로 가져오기를 해 봅니다.")
 
     def open_folder(self) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.sample.directory)))

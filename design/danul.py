@@ -189,7 +189,7 @@ def _convert_control(node, kind: str, k: float, document: Document, result: Danu
             document.extra.setdefault("magnetic", {})[track] = column
         else:
             result.notes.append(f"마그네틱 {track[-1]}번 줄의 고정 값('{_text(node, 'Text')}')은 옮기지 못했습니다. "
-                                "인쇄 설정에서 명단 항목을 고르세요.")
+                                "인쇄 설정에서 목록 항목을 고르세요.")
         return None
     if kind == "ControlRFIC":
         column = _text(node, "FieldName").strip()

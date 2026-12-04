@@ -51,20 +51,20 @@ def problem_for(finding: Finding) -> Problem:
     count = len(finding.record_ids)
     code = finding.code
     if code == "missing_photo":
-        actions.append(Action(f"사진 없는 {count}명 빼고 인쇄", ACT_EXCLUDE, list(finding.record_ids)))
-        actions.append(Action("명단에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
+        actions.append(Action(f"사진 없는 {count}장 빼고 인쇄", ACT_EXCLUDE, list(finding.record_ids)))
+        actions.append(Action("목록에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
     elif code == "record_missing":
-        actions.append(Action(f"지워진 {count}명 빼기", ACT_EXCLUDE, list(finding.record_ids)))
+        actions.append(Action(f"지워진 {count}장 빼기", ACT_EXCLUDE, list(finding.record_ids)))
     elif code == "invalid_barcode":
         if count:
-            actions.append(Action(f"이 {count}명 빼고 인쇄", ACT_EXCLUDE, list(finding.record_ids)))
-            actions.append(Action("명단에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
+            actions.append(Action(f"이 {count}장 빼고 인쇄", ACT_EXCLUDE, list(finding.record_ids)))
+            actions.append(Action("목록에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
         if finding.item_ids:
             actions.append(Action("디자인에서 고치기", ACT_FIX_DESIGN, (list(finding.item_ids), finding.side)))
     elif code == "empty_value":
-        actions.append(Action("명단에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
+        actions.append(Action("목록에서 고치기", ACT_SHOW_PEOPLE, list(finding.record_ids)))
     elif code == "no_data":
-        actions.append(Action("명단 열기", ACT_OPEN_LIST))
+        actions.append(Action("목록 열기", ACT_OPEN_LIST))
     elif code in _DESIGN_CODES and finding.item_ids:
         actions.append(Action("디자인에서 고치기", ACT_FIX_DESIGN, (list(finding.item_ids), finding.side)))
     elif code in _PRINTER_CODES:

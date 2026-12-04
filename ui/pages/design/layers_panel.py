@@ -199,7 +199,7 @@ class LayersPanel(QWidget):
                 entry.setSizeHint(QSize(80, ROW_HEIGHT))
                 tip = KIND_LABELS.get(info.kind, "")
                 if info.bound:
-                    tip += " · 명단에 따라 바뀜"
+                    tip += " · 목록에 따라 바뀜"
                 if info.warning:
                     tip += " · 확인이 필요합니다"
                 entry.setToolTip(f"{tip} (두 번 눌러 이름 바꾸기)")

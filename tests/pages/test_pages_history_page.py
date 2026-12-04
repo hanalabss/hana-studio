@@ -1,4 +1,4 @@
-"""기록 화면: 목록, 걸러 보기, 쪽 넘기기, 사람별 결과, 지우기."""
+"""기록 화면: 목록, 걸러 보기, 쪽 넘기기, 카드별 결과, 지우기."""
 import sqlite3
 from datetime import datetime, timedelta
 
@@ -81,7 +81,7 @@ def test_period_status_and_search_filters(env, workspace, services, history):
 
     page.set_search("방문증")
     assert titles(page) == ["오늘 방문증", "지난달 방문증"]
-    # 사람 이름으로도 찾는다(지금 열린 명단에서 그 사람을 찾아 그 사람 카드가 든 인쇄를 보여 준다).
+    # 사람 이름으로도 찾는다(지금 열린 목록에서 그 사람을 찾아 그 사람 카드가 든 인쇄를 보여 준다).
     page.set_search("박민수")
     assert titles(page) == ["오늘 사원증"]
     page.set_search("없는말")
@@ -129,9 +129,9 @@ def test_detail_shows_each_person_and_offers_follow_ups(env, workspace, services
     assert [c["result"] for c in cards] == ["끝남", "실패", "취소됨"]
     assert cards[1]["reason"] == "리본을 다 썼습니다." and cards[0]["reason"] == ""
     assert cards[0]["time"]
-    assert page.show_failed_button.text() == "실패한 2명만 명단에서 보기"
-    assert page.reprint_button.text() == "실패한 2명 다시 인쇄"
-    assert "지금 열려 있는 명단" in page.names_note.text()
+    assert page.show_failed_button.text() == "실패한 2장만 목록에서 보기"
+    assert page.reprint_button.text() == "실패한 2장 다시 인쇄"
+    assert "지금 열려 있는 목록" in page.names_note.text()
 
     shown, reprint = [], []
     page.showPeopleRequested.connect(shown.append)
@@ -140,17 +140,17 @@ def test_detail_shows_each_person_and_offers_follow_ups(env, workspace, services
     page.reprint_button.click()
     assert shown == [[ids[1], ids[2]]] and reprint == [[ids[1], ids[2]]]
 
-    # 명단을 닫으면 이름을 알 수 없고 다시 인쇄도 할 수 없다.
+    # 목록을 닫으면 이름을 알 수 없고 다시 인쇄도 할 수 없다.
     workspace.set_store(None)
-    assert [c["person"] for c in page.card_rows()] == ["명단에 없음"] * 3
+    assert [c["person"] for c in page.card_rows()] == ["목록에 없음"] * 3
     assert not page.reprint_button.isVisibleTo(page) and not page.show_failed_button.isVisibleTo(page)
-    assert "명단을 열면" in page.names_note.text()
+    assert "목록을 열면" in page.names_note.text()
 
 
 def test_follow_ups_reach_the_list_and_print_pages(env, workspace, services, history):
     class ListPage(BasePage):
         def __init__(self):
-            super().__init__("명단")
+            super().__init__("목록")
             self.shown = []
 
         def show_people(self, ids):
@@ -162,7 +162,7 @@ def test_follow_ups_reach_the_list_and_print_pages(env, workspace, services, his
     people = ListPage()
     print_page = make_page(env, workspace, services)
     page = HistoryPage(workspace, services)
-    shell.register_page(PAGE_LIST, people, "명단", "people")
+    shell.register_page(PAGE_LIST, people, "목록", "people")
     shell.register_page(PAGE_PRINT, print_page, "인쇄", "print")
     shell.register_page(PAGE_HISTORY, page, "기록", "history")
     shell.navigate(PAGE_HISTORY)
@@ -224,7 +224,7 @@ def test_a_real_print_shows_up_with_names(env, workspace, services, history):
     assert titles(page) == [workspace.editor.document.name]
     page.show_latest()
     assert [c["person"] for c in page.card_rows()] == ["김철수", "이영희"]
-    assert page.reprint_button.text() == "이 2명 다시 인쇄"
+    assert page.reprint_button.text() == "이 2장 다시 인쇄"
     assert not page.show_failed_button.isVisibleTo(page)
 
 

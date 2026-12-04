@@ -31,7 +31,7 @@ def test_smart_single_side_device_warns_in_plain_korean_and_prints_colour_only(
     white = editor.add_item("rect", pos=(20.0, 10.0))
     assert editor.set_layer([white.id], "white")
 
-    click_footer(window, "다음: 명단 넣기")
+    click_footer(window, "다음: 목록 넣기")
     import_people(app, window, people_csv, photo_folder)
     click_footer(window, "다음:")
     page = print_page_ready(app, window)

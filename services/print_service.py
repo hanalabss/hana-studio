@@ -249,10 +249,10 @@ class PrintService(QObject):
             render_job = RenderJob.for_copies(document, options.copies, options, capabilities)
         else:
             if store is None:
-                raise PrintServiceError("명단이 없어 누구를 뽑을지 정할 수 없습니다. 명단을 먼저 여세요.")
+                raise PrintServiceError("목록이 없어 어떤 카드를 뽑을지 정할 수 없습니다. 목록을 먼저 여세요.")
             record_ids = self._resolve(store, selection, filter, order)
             if not record_ids:
-                raise PrintServiceError("뽑을 사람이 없습니다.")
+                raise PrintServiceError("뽑을 카드가 없습니다.")
             render_job = RenderJob.for_records(document, store, record_ids, options, capabilities)
         name = options.job_name or document.name
         return self._enqueue(render_job, store, device, name)
@@ -420,7 +420,7 @@ class PrintService(QObject):
                 handle._store.mark_printed([spec.record_id])
             except Exception as exc:
                 log.exception("인쇄 표시 저장 실패 (record_id=%s)", spec.record_id)
-                self.error.emit(handle, f"{spec.display_name}: 카드는 인쇄됐지만 명단에 인쇄 표시를 "
+                self.error.emit(handle, f"{spec.display_name}: 카드는 인쇄됐지만 목록에 인쇄 표시를 "
                                         f"남기지 못했습니다. ({exc})")
         self.card_result.emit(result)
         if handle.done < handle.total and status != CARD_CANCELLED:

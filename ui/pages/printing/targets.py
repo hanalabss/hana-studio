@@ -88,7 +88,7 @@ def resolve_targets(mode: str, store: DataStore | None, *, checked_ids: list[int
             return Resolution(PrintSelection.unprinted().resolve(store, None, view_order))
         if mode == MODE_CURRENT:
             if current_id is None:
-                return Resolution(error="명단에서 한 사람을 먼저 눌러 주세요.")
+                return Resolution(error="목록에서 카드 한 장을 먼저 눌러 주세요.")
             return Resolution(PrintSelection.current(current_id).resolve(store))
         if mode == MODE_RANGES:
             if not str(range_text).strip():
@@ -98,7 +98,7 @@ def resolve_targets(mode: str, store: DataStore | None, *, checked_ids: list[int
             return Resolution(PrintSelection.all().resolve(store, view_filter, view_order))
     except DataError as exc:
         return Resolution(error=plain(str(exc)))
-    return Resolution(error="뽑을 사람을 고르는 방식을 알 수 없습니다.")
+    return Resolution(error="뽑을 카드를 고르는 방식을 알 수 없습니다.")
 
 
 def default_mode(counts: TargetCounts, store: DataStore | None) -> str:

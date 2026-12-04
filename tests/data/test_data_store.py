@@ -217,7 +217,7 @@ def store_filter_printed():
 
 
 def test_reopen_keeps_everything_and_closes_cleanly(tmp_path):
-    path = tmp_path / "하위 폴더" / "명단.hsdata"
+    path = tmp_path / "하위 폴더" / "목록.hsdata"
     with DataStore(path) as first:
         first.add_column("이름")
         record_id = first.insert({"이름": "홍길동"})

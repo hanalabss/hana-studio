@@ -14,7 +14,7 @@ _DASHES = str.maketrans({"~": "-", "～": "-", "〜": "-", "–": "-", "—": "-
 def parse_ranges(text: str, total: int) -> list[int]:
     """'1,3,4-9' → [1,3,4,5,6,7,8,9]. 번호는 1부터 total까지, 입력한 순서를 지키고 중복은 한 번만."""
     if total <= 0:
-        raise RangeError("뽑을 사람이 없습니다.")
+        raise RangeError("뽑을 카드가 없습니다.")
     cleaned = re.sub(r"\s*-\s*", "-", str(text or "").translate(_DASHES).strip())
     tokens = [t for t in re.split(r"[,;\s]+", cleaned) if t]
     if not tokens:
@@ -25,7 +25,7 @@ def parse_ranges(text: str, total: int) -> list[int]:
             raise RangeError(f"번호는 1부터 시작합니다. {_EXAMPLE}")
         if number > total:
             raise RangeError(
-                f"{number}번은 범위를 벗어났습니다. 모두 {total}명이므로 1부터 {total} 사이로 입력하세요."
+                f"{number}번은 범위를 벗어났습니다. 모두 {total}장이므로 1부터 {total} 사이로 입력하세요."
             )
         return number
 
@@ -100,7 +100,7 @@ class PrintSelection:
         """인쇄할 레코드 _id를 인쇄 순서대로 돌려준다."""
         if self.mode == "current":
             if self.record_id is None or store.get(self.record_id) is None:
-                raise DataError("고른 사람을 명단에서 찾을 수 없습니다.")
+                raise DataError("고른 줄을 목록에서 찾을 수 없습니다.")
             return [self.record_id]
         if self.mode == "all":
             return store.ids(filter, order)
@@ -121,15 +121,15 @@ class PrintSelection:
 
     def describe(self) -> str:
         if self.mode == "current":
-            return "지금 보는 사람"
+            return "지금 보는 카드"
         if self.mode == "all":
             return "전체"
         if self.mode == "ranges":
             return f"범위 {self.range_text}"
         if self.mode == "ids":
-            return f"고른 {len(self.record_ids)}명"
+            return f"고른 {len(self.record_ids)}장"
         if self.mode == "filter":
-            return "조건에 맞는 사람"
+            return "조건에 맞는 카드"
         if self.mode == "unprinted":
-            return "아직 안 뽑은 사람"
+            return "아직 안 뽑은 카드"
         return self.mode

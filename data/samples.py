@@ -21,9 +21,9 @@ from typing import Iterable, Sequence
 
 from .errors import DataError
 
-WORKBOOK_NAME = "하나스튜디오 명단 예시"
+WORKBOOK_NAME = "하나스튜디오 목록 예시"
 PHOTO_DIR_NAME = "사진 예시"
-LIST_SHEET = "명단"
+LIST_SHEET = "목록"
 GUIDE_SHEET = "사용법"
 DEFAULT_HEADERS = ("이름", "부서", "직급", "사번")
 ID_HEADER = "사번"
@@ -261,19 +261,19 @@ def _text_width(text: str) -> int:
 
 def guide_lines(id_header: str, photo_dir_name: str, missing_name: str) -> list[str]:
     return [
-        "하나스튜디오 명단은 이렇게 만드세요",
+        "하나스튜디오 목록은 이렇게 만드세요",
         "",
         f"1. 첫 줄에는 항목 이름을 적습니다. (예: {', '.join(DEFAULT_HEADERS)})",
-        "2. 둘째 줄부터 한 줄에 한 사람씩 적습니다. 한 줄이 카드 한 장이 됩니다.",
+        "2. 둘째 줄부터 카드 한 장에 들어갈 내용을 한 줄씩 적습니다.",
         "3. 칸을 합치지 마세요. 한 칸에는 값 하나만 적습니다.",
         "4. 엑셀 파일(.xlsx)이나 CSV 파일(.csv)로 저장합니다.",
         f"5. 사진 파일 이름을 {id_header}과 같게: {EXAMPLE_ID}.jpg" if _ends_with_consonant(id_header)
         else f"5. 사진 파일 이름을 {id_header}와 같게: {EXAMPLE_ID}.jpg",
         "   사진은 한 폴더에 모아 두고, 가져올 때 그 폴더를 고르면 알아서 짝을 맞춥니다.",
         "",
-        f"이 예시에서는 '{LIST_SHEET}' 시트가 명단이고, 사진은 같은 곳의 '{photo_dir_name}' 폴더에 있습니다.",
+        f"이 예시에서는 '{LIST_SHEET}' 시트가 목록이고, 사진은 같은 곳의 '{photo_dir_name}' 폴더에 있습니다.",
         f"{missing_name} 님은 일부러 사진을 넣지 않았습니다. 사진이 없는 사람이 프로그램에서 어떻게 보이는지 확인해 보세요.",
-        "여기 적힌 사람은 모두 지어낸 예시입니다. 지우고 우리 명단으로 바꿔 쓰셔도 됩니다.",
+        "여기 적힌 사람은 모두 지어낸 예시입니다. 지우고 우리 목록으로 바꿔 쓰셔도 됩니다.",
     ]
 
 

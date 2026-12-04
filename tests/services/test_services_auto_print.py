@@ -59,7 +59,7 @@ def test_new_file_is_printed_and_moved(app, auto, watch, design_file, make_stub)
     assert event.ok and event.printed == 2 and event.name == "오늘.csv"
     assert (watch / DONE_DIR / "오늘.csv").exists() and not (watch / "오늘.csv").exists()
     assert (watch / "old.csv").exists()                              # 켜기 전 파일은 그대로
-    assert not list((auto._work_dir).glob("*.hsdata"))               # 임시 명단은 지운다
+    assert not list((auto._work_dir).glob("*.hsdata"))               # 임시 목록은 지운다
     assert "다음 파일" in auto.status
 
 
@@ -116,7 +116,7 @@ def test_start_checks_folder_and_design(auto, tmp_path, watch, design_file):
     with pytest.raises(AutoPrintError, match="디자인 파일이 없습니다"):
         auto.start(watch, tmp_path / "없음.hsd")
     plain = storage.save(presets.new_document(presets.CR80), tmp_path / "빈 카드.hsd")
-    with pytest.raises(AutoPrintError, match="명단과 이어진 칸"):
+    with pytest.raises(AutoPrintError, match="목록과 이어진 칸"):
         auto.start(watch, plain)
     assert not auto.running
 

@@ -36,7 +36,7 @@ class _PartRow(QFrame):
             self.prefix_edit.setAccessibleName("앞에 붙일 글자")
             self.prefix_edit.setFixedWidth(112)
             self.column_combo = ComboBox()
-            self.column_combo.setAccessibleName("명단 항목")
+            self.column_combo.setAccessibleName("목록 항목")
             for name in columns:
                 self.column_combo.addItem(name, name)
             if part.column not in columns:
@@ -102,7 +102,7 @@ class ConcatBuilder(QWidget):
 
         buttons = QHBoxLayout()
         buttons.setSpacing(SPACE["sm"])
-        self.add_column_button = SecondaryButton("명단 항목 넣기", size="sm", icon="plus")
+        self.add_column_button = SecondaryButton("목록 항목 넣기", size="sm", icon="plus")
         as_menu_button(self.add_column_button)
         self._column_menu = QMenu(self)
         for name in self._columns:
@@ -209,8 +209,8 @@ class ConcatDialog(Dialog):
                  preview: Callable[[ConcatSource], str] | None, parent: QWidget | None = None) -> None:
         super().__init__(
             "여러 항목 이어 붙이기",
-            "명단 항목과 글자를 순서대로 이어 한 칸에 찍습니다. 예: 부서 + 직급 → 경영지원팀 사원. "
-            "항목이 비어 있는 사람은 앞뒤에 붙인 글자도 함께 빠집니다.",
+            "목록 항목과 글자를 순서대로 이어 한 칸에 찍습니다. 예: 부서 + 직급 → 경영지원팀 사원. "
+            "항목이 비어 있는 줄은 앞뒤에 붙인 글자도 함께 빠집니다.",
             parent, width=600,
         )
         self.builder = ConcatBuilder(columns, source, preview)

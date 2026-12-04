@@ -65,7 +65,7 @@ class SettingsPage(BasePage):
         self.theme_control.currentChanged.connect(self._on_theme_mode)
         self.theme_control.setToolTip("위쪽 줄의 달 모양 버튼으로도 바로 바꿀 수 있습니다.")
         panel.body.addWidget(FormRow("화면 색", self.theme_control))
-        self.guide_check = QCheckBox("카드 꾸미기, 명단 넣기, 인쇄하기 순서 안내 보기")
+        self.guide_check = QCheckBox("카드 꾸미기, 목록 넣기, 인쇄하기 순서 안내 보기")
         self.guide_check.setChecked(shell.guide_visible())
         self.guide_check.toggled.connect(lambda on: shell.set_guide_visible(on))
         guide_row = QVBoxLayout()
@@ -104,17 +104,17 @@ def install_default_pages(shell) -> None:
         "글자, 사진, 바코드를 놓아 카드를 만드는 화면을 준비하고 있습니다.",
         "design",
     )
-    design.set_footer_hint("카드를 다 꾸미면 명단을 넣습니다.")
-    design.set_footer_actions([FooterAction("다음: 명단 넣기", go(PAGE_LIST))])
+    design.set_footer_hint("카드를 다 꾸미면 목록을 넣습니다.")
+    design.set_footer_actions([FooterAction("다음: 목록 넣기", go(PAGE_LIST))])
 
     people = PlaceholderPage(
-        "명단",
-        "여기에 명단을 넣습니다",
-        "엑셀이나 CSV 파일을 가져오면 사람마다 이름과 사진이 바뀐 카드를 만듭니다. "
+        "목록",
+        "여기에 목록을 넣습니다",
+        "엑셀이나 CSV 파일을 가져오면 줄마다 이름과 사진이 바뀐 카드를 만듭니다. "
         "원본 파일은 고치지 않습니다. 이 화면은 준비하고 있습니다.",
         "people",
     )
-    people.set_footer_hint("명단을 넣으면 뽑을 사람을 고르고 인쇄합니다.")
+    people.set_footer_hint("목록을 넣으면 뽑을 카드를 고르고 인쇄합니다.")
     people.set_footer_actions([
         FooterAction("이전: 카드 꾸미기", go(PAGE_DESIGN), "secondary"),
         FooterAction("다음: 인쇄하기", go(PAGE_PRINT)),
@@ -123,15 +123,15 @@ def install_default_pages(shell) -> None:
     printing = PlaceholderPage(
         "인쇄",
         "여기서 인쇄를 시작합니다",
-        "뽑을 사람을 고르고 한 장씩 미리 본 뒤 인쇄하는 화면을 준비하고 있습니다.",
+        "뽑을 카드를 고르고 한 장씩 미리 본 뒤 인쇄하는 화면을 준비하고 있습니다.",
         "print",
     )
-    printing.set_footer_actions([FooterAction("이전: 명단 넣기", go(PAGE_LIST), "secondary")])
+    printing.set_footer_actions([FooterAction("이전: 목록 넣기", go(PAGE_LIST), "secondary")])
 
     history = PlaceholderPage(
         "기록",
         "아직 인쇄한 기록이 없습니다",
-        "카드를 인쇄하면 언제, 누구 카드를, 몇 장 뽑았는지 여기에 남습니다.",
+        "카드를 인쇄하면 언제, 어떤 카드를, 몇 장 뽑았는지 여기에 남습니다.",
         "history",
     )
 
@@ -143,7 +143,7 @@ def install_default_pages(shell) -> None:
     )
 
     shell.register_page(PAGE_DESIGN, design, "디자인", "design", step_label="카드 꾸미기")
-    shell.register_page(PAGE_LIST, people, "명단", "people", step_label="명단 넣기")
+    shell.register_page(PAGE_LIST, people, "목록", "people", step_label="목록 넣기")
     shell.register_page(PAGE_PRINT, printing, "인쇄", "print", step_label="인쇄하기")
     shell.register_page(PAGE_HISTORY, history, "기록", "history")
     shell.register_page(PAGE_PRINTER, printer, "프린터", "printer", section="bottom", shortcut="")

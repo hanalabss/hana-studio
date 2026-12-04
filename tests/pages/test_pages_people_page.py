@@ -90,7 +90,7 @@ def test_recent_lists_are_offered_and_open(qapp, workspace, people_store, tmp_pa
     path = people_store.path
     people_store.close()
     storage.remember_list(path)
-    storage.remember_list(tmp_path / "없어진 명단.hsdata")
+    storage.remember_list(tmp_path / "없어진 목록.hsdata")
     page = PeoplePage(workspace)
     page.show()
     pump(qapp)
@@ -114,7 +114,7 @@ def test_dropping_a_file_is_accepted_only_for_list_files(qapp, workspace, tmp_pa
         page.dragEnterEvent(event)
         return event.isAccepted()
 
-    assert enter("명단.xlsx") and enter("명단.csv")
+    assert enter("목록.xlsx") and enter("목록.csv")
     assert not enter("사진.png")
 
 
@@ -123,13 +123,13 @@ def test_dropping_a_file_is_accepted_only_for_list_files(qapp, workspace, tmp_pa
 def test_chips_show_live_counts(page):
     assert {key: chip.count() for key, chip in page.chips.items()} == {
         "all": 8, "unprinted": 6, "printed": 2, "missing": 2}
-    assert page.stats_label.text() == "8명"
+    assert page.stats_label.text() == "8줄"
 
 
 def test_each_chip_filters(page, workspace):
     page.set_chip("unprinted")
     assert len(names(page)) == 6 and "남지호" not in names(page)
-    assert page.stats_label.text() == "8명 중 6명 보는 중"
+    assert page.stats_label.text() == "8줄 중 6줄 보는 중"
     page.set_chip("printed")
     assert names(page) == ["남지호", "박도윤"]
     page.set_chip("missing")
@@ -149,7 +149,7 @@ def test_clicking_a_chip_filters(page):
 def test_quick_search(page, workspace, qapp):
     page.set_search("개발팀")
     assert names(page) == ["남지호", "문서윤"]
-    assert page.stats_label.text() == "8명 중 2명 보는 중"
+    assert page.stats_label.text() == "8줄 중 2줄 보는 중"
     assert workspace.store.count(workspace.view_filter) == 2
     page.set_chip("unprinted")                       # 찾기와 칩은 함께 걸린다
     assert names(page) == ["문서윤"]
@@ -169,7 +169,7 @@ def test_no_match_shows_guidance(page):
     page.set_search("없는사람")
     assert page.model.rowCount() == 0
     assert page.blank.isVisibleTo(page)
-    assert page.blank_title.text() == "맞는 사람이 없습니다"
+    assert page.blank_title.text() == "맞는 줄이 없습니다"
     page.blank_button.click()
     assert page.model.rowCount() == 8 and not page.blank.isVisibleTo(page)
 
@@ -183,15 +183,15 @@ def test_condition_builder_produces_filter(page, workspace):
     assert row.op_combo.currentData() == "contains"
     assert "들어 있다" in [row.op_combo.itemText(i) for i in range(row.op_combo.count())]
     row.value_edit.setText("영업")
-    assert dialog.count_label.text() == "2명이 맞습니다."
+    assert dialog.count_label.text() == "2줄이 맞습니다."
     second = dialog.add_row()
     second.column_combo.setCurrentText("입사일")
     second.op_combo.setCurrentIndex(second.op_combo.findData("ge"))
     assert second.op_combo.currentText() == "부터"
     second.value_edit.setText("2026-01-01")
-    assert dialog.count_label.text() == "1명이 맞습니다."
+    assert dialog.count_label.text() == "1줄이 맞습니다."
     dialog.mode_control.set_current("or")
-    assert dialog.count_label.text() == "7명이 맞습니다."
+    assert dialog.count_label.text() == "7줄이 맞습니다."
 
     group = dialog.result_filter()
     assert group == Group("or", [Condition("부서", "contains", "영업"), Condition("입사일", "ge", "2026-01-01")])
@@ -210,7 +210,7 @@ def test_condition_builder_handles_between_empty_and_bad_values(page, workspace)
     dialog = ConditionDialog(workspace.store, Group("and", [Condition("입사일", "between", ("2026-03-01", "2026-03-05"))]), page)
     row = dialog.rows()[0]
     assert row.value_edit2.isVisibleTo(dialog) and row.value_edit2.text() == "2026-03-05"
-    assert dialog.count_label.text() == "3명이 맞습니다."
+    assert dialog.count_label.text() == "3줄이 맞습니다."
     row.op_combo.setCurrentIndex(row.op_combo.findData("empty"))
     assert not row.value_edit.isVisibleTo(dialog)
     assert dialog.result_filter() == Group("and", [Condition("입사일", "empty")])
@@ -228,7 +228,7 @@ def test_checked_ids_and_view_state_stay_in_sync(page, workspace, qapp):
     page.model.set_checked([id_of(page, "양수아"), id_of(page, "강민서")])
     pump(qapp)
     assert workspace.checked_ids == [id_of(page, "강민서"), id_of(page, "양수아")]
-    assert page.stats_label.text() == "8명 · 2명 선택"
+    assert page.stats_label.text() == "8줄 · 2줄 선택"
 
     page.model.sort(page.model.column_of("이름"), Qt.DescendingOrder)
     pump(qapp)
@@ -238,7 +238,7 @@ def test_checked_ids_and_view_state_stay_in_sync(page, workspace, qapp):
     page.set_chip("printed")
     assert workspace.view_filter is page.model.view_filter is not None
     assert len(workspace.checked_ids) == 2             # 안 보이게 걸러도 체크는 남는다
-    assert page.stats_label.text() == "8명 중 2명 보는 중 · 2명 선택"
+    assert page.stats_label.text() == "8줄 중 2줄 보는 중 · 2줄 선택"
 
     page.clear_checked()
     assert workspace.checked_ids == []
@@ -250,7 +250,7 @@ def test_select_all_in_filter_shows_banner_and_can_be_cleared(page, workspace, q
     pump(qapp)
     assert len(workspace.checked_ids) == 6
     assert page.select_banner.isVisibleTo(page)
-    assert page.select_banner.text() == "현재 조건의 6명을 모두 선택했습니다."
+    assert page.select_banner.text() == "현재 조건의 6줄을 모두 선택했습니다."
     assert page.table.header().check_state() == Qt.Checked
 
     page.set_chip("all")
@@ -259,7 +259,7 @@ def test_select_all_in_filter_shows_banner_and_can_be_cleared(page, workspace, q
 
     page.toggle_all_in_view()
     assert len(workspace.checked_ids) == 8
-    assert page.select_banner.text().startswith("8명을 모두 선택했습니다.")
+    assert page.select_banner.text().startswith("8줄을 모두 선택했습니다.")
     page.select_banner.action_button().click()
     assert workspace.checked_ids == [] and not page.select_banner.isVisibleTo(page)
 
@@ -271,7 +271,7 @@ def test_footer_reflects_selection(page, workspace):
     page.model.set_checked([id_of(page, "강민서"), id_of(page, "문서윤"), id_of(page, "서지안")])
     forward = page.footer_actions()[-1]
     assert forward.text == "다음: 3장 인쇄하기" and forward.enabled
-    assert page.footer_hint() == "3명을 골랐습니다. 그중 2명은 사진이 없어 사진 칸이 비어 나옵니다."
+    assert page.footer_hint() == "3줄을 골랐습니다. 그중 2줄은 사진이 없어 사진 칸이 비어 나옵니다."
 
 
 def test_footer_buttons_navigate_in_the_shell(qapp, workspace, people_store, tmp_path):
@@ -279,7 +279,7 @@ def test_footer_buttons_navigate_in_the_shell(qapp, workspace, people_store, tmp
 
     shell = AppShell(QSettings(str(tmp_path / "shell.ini"), QSettings.IniFormat))
     page = PeoplePage(workspace)
-    shell.register_page(PAGE_LIST, page, "명단", "people", step_label="명단 넣기")
+    shell.register_page(PAGE_LIST, page, "목록", "people", step_label="목록 넣기")
     shell.navigate(PAGE_LIST)
     workspace.set_store(people_store)
     shell.show()
@@ -422,7 +422,7 @@ def test_inline_edit_refreshes_counts_and_notifies(page, workspace):
 def test_add_person_with_the_form(page, workspace, qapp):
     notices = Notices(workspace)
     dialog = page.add_person(run=False)
-    assert dialog.title() == "한 명 추가"
+    assert dialog.title() == "한 줄 추가"
     assert dialog.card.image() is not None
     dialog.input("이름").setText("한지민")
     dialog.input("부서").setText("개발팀")
@@ -490,7 +490,7 @@ def test_delete_can_be_undone_from_the_toast(page, workspace, qapp):
     assert page.chips["all"].count() == 7 and workspace.checked_ids == []
     assert workspace.store.count(workspace.view_filter) == 7
     toast = page.last_toast()
-    assert toast.text() == "고은채 님을 명단에서 지웠습니다."
+    assert toast.text() == "'고은채' 줄을 목록에서 지웠습니다."
     assert toast.action_button().text() == "되돌리기"
 
     toast.action_button().click()
@@ -505,7 +505,7 @@ def test_delete_becomes_final_when_the_toast_goes_away(page, workspace, qapp):
     notices = Notices(workspace)
     targets = [id_of(page, "강민서"), id_of(page, "남지호")]
     assert page.delete_people(targets) == 2
-    assert page.last_toast().text() == "2명을 명단에서 지웠습니다."
+    assert page.last_toast().text() == "2줄을 목록에서 지웠습니다."
     assert workspace.store.count() == 8                  # 아직 파일에는 남아 있다
     assert page.chips["printed"].count() == 1
     page.last_toast().dismiss()
@@ -595,7 +595,7 @@ def test_remove_column_asks_first(page, workspace, monkeypatch):
     monkeypatch.setattr("ui.pages.people.page.confirm", fake_confirm)
     assert not page.remove_column("부서")
     assert asked[0][0] == "'부서' 항목을 지울까요?"
-    assert "8명" in asked[0][1] and "되돌릴 수 없습니다" in asked[0][1] and asked[0][3] is True
+    assert "8줄" in asked[0][1] and "되돌릴 수 없습니다" in asked[0][1] and asked[0][3] is True
     assert "카드의 '부서' 칸" in asked[0][1]
     assert "부서" in workspace.store.column_names()
 
@@ -663,7 +663,7 @@ def test_photo_folder_change_recounts_missing(page, workspace, tmp_path):
     empty.mkdir()
     assert page.change_photo_folder("사진", str(empty))
     assert page.chips["missing"].count() == 8
-    assert "8명은 못 찾았습니다" in page.last_toast().text() or "0명의 사진" in page.last_toast().text()
+    assert "8줄은 못 찾았습니다" in page.last_toast().text() or "0줄의 사진" in page.last_toast().text()
 
 
 # ---------------------------------------------------------------- 확인할 것, 내보내기, 인쇄 기록
@@ -675,8 +675,8 @@ def test_issue_list_and_actions(page, workspace):
     workspace.notify_columns_changed()
     workspace.notify_records_changed()
     issues = {i.kind: i for i in page.issues()}
-    assert issues["missing_photo"].text == "사진이 없는 사람이 2명 있습니다."
-    assert issues["empty_field"].text == "이름이 비어 있는 사람이 1명 있습니다."
+    assert issues["missing_photo"].text == "2줄에 사진이 없습니다."
+    assert issues["empty_field"].text == "1줄에 이름이 비어 있습니다."
     assert issues["unmatched_field"].payload == "직급"
     assert len(page.preview.issue_rows) == 3
 
@@ -686,7 +686,7 @@ def test_issue_list_and_actions(page, workspace):
     page._on_issue_action(issues["missing_photo"])
     assert page.chip() == "missing"
 
-    page.match_field("직급", "직위")                      # 명단의 '직위'를 카드의 '직급' 칸으로
+    page.match_field("직급", "직위")                      # 목록의 '직위'를 카드의 '직급' 칸으로
     assert "직급" in workspace.store.column_names()
     assert "unmatched_field" not in {i.kind for i in page.issues()}
 
@@ -707,7 +707,7 @@ def test_no_issues_says_so(qapp, workspace, make_store, photo_folder):
 def test_export_csv_and_xlsx(page, workspace, tmp_path):
     from openpyxl import load_workbook
 
-    out = tmp_path / "out" / "명단.csv"
+    out = tmp_path / "out" / "목록.csv"
     assert page.export_to(out, "all", include_status=True) == 8
     with open(out, encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.reader(stream))
@@ -732,7 +732,7 @@ def test_export_dialog_offers_scopes(page):
 
     dialog = ExportDialog(128, 41, 12, True, page)
     assert list(dialog.scope_buttons) == ["all", "view", "checked"]
-    assert dialog.scope_buttons["view"].text() == "지금 보이는 41명"
+    assert dialog.scope_buttons["view"].text() == "지금 보이는 41줄"
     assert dialog.scope() == "view" and dialog.file_format() == "xlsx" and not dialog.include_status()
     plain = ExportDialog(128, 128, 0, False, page)
     assert list(plain.scope_buttons) == ["all"] and plain.scope() == "all"
@@ -744,14 +744,14 @@ def test_reset_print_status_for_selection_then_all(page, workspace, monkeypatch)
                         lambda parent, title, message, *a, **k: asked.append(message) or True)
     page.model.set_checked([id_of(page, "남지호")])
     page.reset_print_status()
-    assert "선택한 1명" in asked[-1]
+    assert "선택한 1줄" in asked[-1]
     assert not workspace.store.get(id_of(page, "남지호"))["_printed"]
     assert workspace.store.get(id_of(page, "박도윤"))["_printed"]
     assert page.chips["printed"].count() == 1
 
     page.clear_checked()
     page.reset_print_status()
-    assert "모든 사람(8명)" in asked[-1]
+    assert "모든 줄(8줄)" in asked[-1]
     assert page.chips["printed"].count() == 0 and page.chips["unprinted"].count() == 8
 
 

@@ -49,7 +49,7 @@ def test_menu_shortcut_after_tab_is_kept(english, qapp):
 
 
 def test_data_values_are_left_alone(english, qapp):
-    chip = FieldChip("저장")              # 명단 항목 이름이 우연히 번역표에 있어도 그대로
+    chip = FieldChip("저장")              # 목록 항목 이름이 우연히 번역표에 있어도 그대로
     chip.show()
     qapp.processEvents()
     assert chip.text() == "저장"

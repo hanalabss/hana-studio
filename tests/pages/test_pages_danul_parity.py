@@ -158,7 +158,7 @@ def test_encoding_link_explains_when_no_list(editor):
     messages = []
     editor.notify = lambda text, *a, **k: messages.append(text)
     editor.insert_panel.encoding_link.click()
-    assert messages and "명단" in messages[0]
+    assert messages and "목록" in messages[0]
 
 
 # ---------------------------------------------------------------- 다눌 디자인(.dnc) 열기

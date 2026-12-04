@@ -158,7 +158,7 @@ def page(qapp, workspace):
 
 @pytest.fixture
 def people_store(tmp_path):
-    """네 사람짜리 명단. 사진 열이 있고, 마지막 사람은 사진 파일이 없다."""
+    """네 사람짜리 목록. 사진 열이 있고, 마지막 사람은 사진 파일이 없다."""
     from data.store import DataStore
 
     photos = tmp_path / "photos"

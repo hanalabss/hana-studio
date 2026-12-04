@@ -70,7 +70,7 @@ def test_empty_state_offers_the_sample_as_a_secondary_action(empty_page, qapp):
     button = view.sample_button
     assert button.isVisibleTo(empty_page) and button.isEnabled()
     assert button.text() == "예시 파일 받기" and button.accessibleName() == "예시 파일 받기"
-    assert "예시 명단" in button.toolTip()
+    assert "예시 목록" in button.toolTip()
     assert button.variant() == "quiet" and view.import_button.variant() == "primary"   # 주 버튼은 그대로
     assert view.import_button.text() == "파일 가져오기"
     assert button.focusPolicy() & Qt.TabFocus
@@ -91,14 +91,14 @@ def test_sample_button_asks_for_a_folder_and_writes_the_files(empty_page, worksp
     pump(qapp)
     assert folder_dialog["calls"] == [("예시 파일을 저장할 폴더 고르기", default_sample_folder())]
     target = tmp_path / "문서"
-    assert (target / "하나스튜디오 명단 예시.xlsx").is_file()
+    assert (target / "하나스튜디오 목록 예시.xlsx").is_file()
     assert len(list((target / "사진 예시").glob("*.jpg"))) == 9
 
     dialog = saved_dialog["dialogs"][0]
     assert dialog.title() == "예시 파일을 저장했습니다"
     assert dialog.folder_label.full_text() == str(target)
     told = " ".join(text for _icon, text in dialog.lines)
-    assert "하나스튜디오 명단 예시.xlsx" in told and "사진 예시 폴더" in told and "서이슬" in told
+    assert "하나스튜디오 목록 예시.xlsx" in told and "사진 예시 폴더" in told and "서이슬" in told
     assert dialog.try_button.text() == "이 파일로 바로 해 보기" and dialog.try_button.isDefault()
     assert dialog.open_button.accessibleName() == "예시 파일을 저장한 폴더 열기"
     assert workspace.store is None and empty_page.wizard is None          # '닫기'를 눌렀으니 저장만 했다
@@ -163,8 +163,8 @@ def test_try_it_now_runs_the_normal_import_with_the_photo_folder_set(empty_page,
     wizard = empty_page.wizard
     assert wizard is not None and wizard.wait_idle()
     assert wizard.page_index() == PAGE_FILE
-    assert wizard.title() == "하나스튜디오 명단 예시.xlsx에서 10명을 찾았습니다"
-    assert wizard.preview.sheet == "명단" and not wizard.file_banner.isVisibleTo(wizard)
+    assert wizard.title() == "하나스튜디오 목록 예시.xlsx에서 10줄을 찾았습니다"
+    assert wizard.preview.sheet == "목록" and not wizard.file_banner.isVisibleTo(wizard)
 
     wizard.go_next()
     assert wizard.page_index() == PAGE_MATCH
@@ -185,7 +185,7 @@ def test_try_it_now_runs_the_normal_import_with_the_photo_folder_set(empty_page,
     pump(qapp)
 
     store = workspace.store
-    assert store is not None and Path(store.path) == tmp_path / "lists" / "하나스튜디오 명단 예시.hsdata"
+    assert store is not None and Path(store.path) == tmp_path / "lists" / "하나스튜디오 목록 예시.hsdata"
     assert store.count() == 10 and store.column_names() == ["이름", "부서", "직급", "사번", "사진"]
     assert store.column("사진").type == "photo" and store.column("사진").options["folder"] == str(sample.photo_dir)
     resolver = PhotoResolver(store)
@@ -201,7 +201,7 @@ def test_try_it_now_runs_the_normal_import_with_the_photo_folder_set(empty_page,
 def test_saving_twice_keeps_the_first_files(empty_page, tmp_path):
     first = empty_page.get_sample(tmp_path, ask=False)
     second = empty_page.get_sample(tmp_path, ask=False)
-    assert first.workbook_path.is_file() and second.workbook_path.name == "하나스튜디오 명단 예시 (2).xlsx"
+    assert first.workbook_path.is_file() and second.workbook_path.name == "하나스튜디오 목록 예시 (2).xlsx"
     assert second.photo_dir.name == "사진 예시 (2)"
 
 
@@ -221,9 +221,9 @@ def test_wizard_first_step_offers_the_sample(empty_page, workspace, folder_dialo
     button.click()
     assert wizard.wait_idle()
     target = tmp_path / "문서"
-    assert (target / "하나스튜디오 명단 예시.xlsx").is_file() and (target / "사진 예시").is_dir()
+    assert (target / "하나스튜디오 목록 예시.xlsx").is_file() and (target / "사진 예시").is_dir()
     assert saved_dialog["dialogs"][0].parent() is wizard
-    assert wizard.title() == "하나스튜디오 명단 예시.xlsx에서 10명을 찾았습니다"     # 같은 창에서 그 파일로 넘어갔다
+    assert wizard.title() == "하나스튜디오 목록 예시.xlsx에서 10줄을 찾았습니다"     # 같은 창에서 그 파일로 넘어갔다
     assert wizard.page_index() == PAGE_FILE
 
     wizard.go_next()
@@ -243,7 +243,7 @@ def test_wizard_sample_can_be_saved_without_switching_files(empty_page, folder_d
     assert wizard.wait_idle()
     sample = wizard.get_sample()                                            # 창에서는 '닫기'
     assert sample.workbook_path.is_file()
-    assert wizard.title() == "아무거나.csv에서 1명을 찾았습니다"
+    assert wizard.title() == "아무거나.csv에서 1줄을 찾았습니다"
     wizard.reject()
 
 
@@ -265,7 +265,7 @@ def test_saved_dialog_is_built_from_shared_widgets(qapp, tmp_path):
     sample = write_sample(tmp_path)
     dialog = SampleSavedDialog(sample)
     assert isinstance(dialog, Dialog) and dialog.isModal()
-    assert "같은 모양으로 우리 명단" in dialog.description()
+    assert "같은 모양으로 우리 목록" in dialog.description()
     assert [dialog.open_button.text(), dialog.close_button.text(), dialog.try_button.text()] == [
         "폴더 열기", "닫기", "이 파일로 바로 해 보기"]
     assert sample_ui.TRY_BUTTON_TEXT == "이 파일로 바로 해 보기"

@@ -86,7 +86,7 @@ class HistoryPage(BasePage):
         root.addWidget(self.stack)
         self.empty = EmptyState(
             "아직 인쇄한 기록이 없습니다",
-            "카드를 인쇄하면 언제, 누구 카드를, 몇 장 뽑았는지 여기에 남습니다.",
+            "카드를 인쇄하면 언제, 어떤 카드를, 몇 장 뽑았는지 여기에 남습니다.",
             "인쇄 화면으로 가기", "history")
         self.empty.actionTriggered.connect(lambda: self._navigate(PAGE_PRINT))
         self.stack.addWidget(self.empty)
@@ -117,7 +117,7 @@ class HistoryPage(BasePage):
         head.setSpacing(SPACE["lg"])
         head.addWidget(label("인쇄 기록", "heading"))
         head.addStretch(1)
-        self.search = SearchField("사람 이름이나 인쇄 이름으로 찾기")
+        self.search = SearchField("카드 이름이나 인쇄 이름으로 찾기")
         self.search.setMinimumWidth(220)
         self.search.setMaximumWidth(320)
         self.search.textChanged.connect(lambda _text: self._search_timer.start())
@@ -211,7 +211,7 @@ class HistoryPage(BasePage):
         blank_layout = QVBoxLayout(blank)
         blank_layout.setContentsMargins(SPACE["xl"], SPACE["xl"], SPACE["xl"], SPACE["xl"])
         blank_layout.addStretch(1)
-        note = label("왼쪽에서 기록을 누르면\n사람별 결과가 여기에 보입니다.", "muted")
+        note = label("왼쪽에서 기록을 누르면\n카드별 결과가 여기에 보입니다.", "muted")
         note.setAlignment(Qt.AlignCenter)
         blank_layout.addWidget(note)
         blank_layout.addStretch(2)
@@ -240,18 +240,18 @@ class HistoryPage(BasePage):
         layout.addWidget(self.detail_error)
 
         self.cards_model = RowsModel([
-            ColumnSpec("order", "순서", 58), ColumnSpec("person", "사람", 92),
+            ColumnSpec("order", "순서", 58), ColumnSpec("person", "카드", 92),
             ColumnSpec("result", "결과", 84, tone_key="tone"), ColumnSpec("reason", "이유", None),
             ColumnSpec("time", "시각", 62),
         ])
         self.cards_table = RowsTable(self.cards_model, selectable=False)
-        self.cards_table.setAccessibleName("사람별 결과")
+        self.cards_table.setAccessibleName("카드별 결과")
         layout.addWidget(self.cards_table, 1)
         self.names_note = label("", "hint", wrap=True)
         layout.addWidget(self.names_note)
 
-        self.show_failed_button = SecondaryButton("실패한 사람만 명단에서 보기")
-        self.reprint_button = PrimaryButton("이 사람들 다시 인쇄", icon="print")
+        self.show_failed_button = SecondaryButton("실패한 카드만 목록에서 보기")
+        self.reprint_button = PrimaryButton("이 카드 다시 인쇄", icon="print")
         self.delete_button = QuietButton("이 기록 지우기", icon="trash")
         for button in (self.reprint_button, self.show_failed_button, self.delete_button):
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -499,10 +499,10 @@ class HistoryPage(BasePage):
             elif saved_name:
                 person = saved_name             # 인쇄할 때 적어 둔 이름. 명단이 바뀌어도 그대로다.
             elif record is not None:
-                person = display_name(record, name_column, f"{card.card_index}번째 사람")
+                person = display_name(record, name_column, f"{card.card_index}번째 카드")
                 guessed += 1
             else:
-                person = "명단에 없음"
+                person = "목록에 없음"
             if record is not None:
                 known += 1
                 if record_id not in people:
@@ -533,24 +533,24 @@ class HistoryPage(BasePage):
         if not has_people:
             note = ""
         elif same_list is False:
-            which = f"'{list_name}' 명단" if list_name else "다른 명단"
-            note = f"{which}으로 뽑은 기록입니다. 그 명단을 열면 여기서 다시 인쇄할 수 있습니다."
+            which = f"'{list_name}' 목록" if list_name else "다른 목록"
+            note = f"{which}으로 뽑은 기록입니다. 그 목록을 열면 여기서 다시 인쇄할 수 있습니다."
         elif same_list is True:
-            note = "" if known else "이 기록의 사람들은 명단에서 지워졌습니다."
+            note = "" if known else "이 기록의 카드는 목록에서 지워졌습니다."
         elif store is None:
-            note = "명단을 열면 사람 이름이 보이고, 다시 인쇄할 수 있습니다."
+            note = "목록을 열면 카드 이름이 보이고, 다시 인쇄할 수 있습니다."
         elif guessed:
-            note = ("예전 기록이라 이름을 지금 열려 있는 명단에서 찾아 보여 줍니다. 다른 명단으로 뽑은 "
+            note = ("예전 기록이라 이름을 지금 열려 있는 목록에서 찾아 보여 줍니다. 다른 목록으로 뽑은 "
                     "기록이면 이름이 맞지 않을 수 있습니다.")
         else:
-            note = "" if known else "이 기록의 사람들은 지금 열려 있는 명단에 없습니다."
+            note = "" if known else "이 기록의 카드는 지금 열려 있는 목록에 없습니다."
         self.names_note.setText(note)
         self.names_note.setVisible(bool(note))
         self.show_failed_button.setVisible(bool(failed))
-        self.show_failed_button.setText(f"실패한 {len(failed):,}명만 명단에서 보기")
+        self.show_failed_button.setText(f"실패한 {len(failed):,}장만 목록에서 보기")
         self.reprint_button.setVisible(bool(people))
-        self.reprint_button.setText(f"실패한 {len(failed):,}명 다시 인쇄" if failed
-                                    else f"이 {len(people):,}명 다시 인쇄")
+        self.reprint_button.setText(f"실패한 {len(failed):,}장 다시 인쇄" if failed
+                                    else f"이 {len(people):,}장 다시 인쇄")
 
     def card_rows(self) -> list[dict]:
         return list(self.cards_model.rows())
@@ -595,7 +595,7 @@ class HistoryPage(BasePage):
             return False
         if not self.confirm(self, "이 기록을 지울까요?",
                             f"'{job.name or '이름 없는 인쇄'}' ({date_text(job.created_at)}) 기록을 지웁니다. "
-                            "명단에 적힌 '뽑은 날짜'는 그대로 남습니다. 지운 기록은 되돌릴 수 없습니다.",
+                            "목록에 적힌 '뽑은 날짜'는 그대로 남습니다. 지운 기록은 되돌릴 수 없습니다.",
                             confirm_text="기록 지우기", cancel_text="그대로 두기", danger=True):
             return False
         self.history.delete_job(job.id)

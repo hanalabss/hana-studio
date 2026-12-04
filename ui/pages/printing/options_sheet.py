@@ -61,7 +61,7 @@ def summary_text(choices: PrintChoices, document: Document, capabilities: set[st
     options = choices.options
     parts: list[str] = []
     if people:
-        parts.append(f"한 사람에 {options.copies}장")
+        parts.append(f"카드마다 {options.copies}장씩")
     if document.dual_side:
         both = not choices.front_only and CAP_DUAL_SIDE in capabilities
         parts.append("양면" if both else "앞면만")
@@ -104,8 +104,8 @@ class OptionsSheet(Dialog):
 
         self.copies = StepperField(options.copies, 1, COPIES_MAX, 1, 0, "장")
         self.copies.setFixedWidth(200)
-        self.copies.setAccessibleName("한 사람에 몇 장" if people else "뽑을 장수")
-        self.body.addWidget(FormRow("한 사람에 몇 장" if people else "몇 장 뽑을까요", self.copies,
+        self.copies.setAccessibleName("카드마다 몇 장씩" if people else "뽑을 장수")
+        self.body.addWidget(FormRow("카드마다 몇 장씩" if people else "몇 장 뽑을까요", self.copies,
                                     orientation="horizontal", label_width=132, control_align="left"))
 
         self.sides: SegmentedControl | None = None
@@ -218,7 +218,7 @@ class OptionsSheet(Dialog):
             extras.addWidget(self.uv)
         if CAP_MAGNETIC in capabilities and columns:
             current = magnetic_mapping(document, options)
-            extras.addWidget(label("카드 뒷면 마그네틱 띠에 넣을 명단 항목", "label"))
+            extras.addWidget(label("카드 뒷면 마그네틱 띠에 넣을 목록 항목", "label"))
             tracks = QHBoxLayout()
             tracks.setSpacing(SPACE["md"])
             for key, title in TRACKS:
@@ -231,7 +231,7 @@ class OptionsSheet(Dialog):
         self.mifare_column: ComboBox | None = None
         if CAP_MIFARE in capabilities and columns:
             current = mifare_setting(document, options)
-            extras.addWidget(label("IC 카드(Mifare)에 넣을 명단 항목", "label"))
+            extras.addWidget(label("IC 카드(Mifare)에 넣을 목록 항목", "label"))
             self.mifare_column = ComboBox([_NONE, *columns])
             if current.get("column") in columns:
                 self.mifare_column.setCurrentText(current["column"])

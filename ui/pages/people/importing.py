@@ -63,7 +63,7 @@ from .text import (
     people,
 )
 
-FILE_FILTER = ("명단 파일 (*.xlsx *.xlsm *.csv *.txt *.tsv *.mdb *.accdb);;엑셀 (*.xlsx *.xlsm);;CSV (*.csv *.txt *.tsv);;"
+FILE_FILTER = ("목록 파일 (*.xlsx *.xlsm *.csv *.txt *.tsv *.mdb *.accdb);;엑셀 (*.xlsx *.xlsm);;CSV (*.csv *.txt *.tsv);;"
                "다눌 명단 (Access) (*.mdb *.accdb)")
 IMPORT_SUFFIXES = (".xlsx", ".xlsm", ".csv", ".txt", ".tsv", ".tab", ".xls", ".mdb", ".accdb")
 DEFAULT_PHOTO_FIELD = "사진"
@@ -481,7 +481,7 @@ class Worker(QThread):
         except DataError as exc:
             self.failed.emit(str(exc))
         except Exception as exc:  # 사용자에게 이유를 보여 주고 창은 살려 둔다.
-            self.failed.emit(f"문제가 생겨 멈췄습니다. 명단은 바뀌지 않았습니다. ({exc})")
+            self.failed.emit(f"문제가 생겨 멈췄습니다. 목록은 바뀌지 않았습니다. ({exc})")
         else:
             if self._cancel:
                 self.cancelled.emit()
@@ -568,7 +568,7 @@ class ImportWizard(Dialog):
 
     def __init__(self, workspace, store_factory: Callable[[str], DataStore] | None = None,
                  parent: QWidget | None = None, threaded: bool = True):
-        super().__init__("명단 가져오기", None, parent, width=980)
+        super().__init__("목록 가져오기", None, parent, width=980)
         self.setModal(True)
         self.resize(980, 700)
         self._workspace = workspace
@@ -720,7 +720,7 @@ class ImportWizard(Dialog):
 
     def choose_file(self) -> bool:
         start = str(Path(self._path).parent) if self._path else ""
-        path, _ = QFileDialog.getOpenFileName(self, "명단 파일 고르기", start, FILE_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, "목록 파일 고르기", start, FILE_FILTER)
         if not path:
             return False
         self.load_file(path)
@@ -841,7 +841,7 @@ class ImportWizard(Dialog):
             problems.append("글자가 깨졌거나 칸이 제대로 나뉘지 않았을 수 있습니다. 아래에서 바꿔 볼 수 있습니다.")
         problems += [w for w in preview.warnings if w not in problems][:1] if not problems else []
         if preview.total_rows == 0:
-            problems = ["제목 줄만 있고 사람이 한 명도 없습니다. 다른 파일이나 다른 시트를 골라 주세요."]
+            problems = ["제목 줄만 있고 내용이 한 줄도 없습니다. 다른 파일이나 다른 시트를 골라 주세요."]
         self.file_banner.set_kind("warn")
         self.file_banner.set_text(" ".join(problems))
         self.file_banner.setVisible(bool(problems))
@@ -873,7 +873,7 @@ class ImportWizard(Dialog):
 
         # 이미 명단이 있을 때
         self.mode_card = Card(padding=14, spacing=SPACE["sm"])
-        self.mode_card.body.addWidget(label("지금 있는 명단은 어떻게 할까요?", "strong"))
+        self.mode_card.body.addWidget(label("지금 있는 목록은 어떻게 할까요?", "strong"))
         self.mode_control = SegmentedControl([("append", "뒤에 추가"), ("replace", "전부 바꾸기")], current="append")
         self.mode_control.currentChanged.connect(lambda *_: self._sync_match_summary())
         self.mode_card.body.addWidget(self.mode_control)
@@ -881,15 +881,15 @@ class ImportWizard(Dialog):
         self.mode_card.body.addWidget(self.mode_hint)
         skip_row = QHBoxLayout()
         skip_row.setSpacing(SPACE["sm"])
-        self.skip_check = QCheckBox("이미 있는 사람은 건너뛰기")
+        self.skip_check = QCheckBox("이미 있는 줄은 건너뛰기")
         self.skip_check.toggled.connect(lambda *_: self._sync_match_summary())
         skip_row.addWidget(self.skip_check)
         self.key_combo = ComboBox()
         self.key_combo.setMinimumWidth(150)
-        self.key_combo.setAccessibleName("같은 사람인지 볼 항목")
+        self.key_combo.setAccessibleName("같은 줄인지 볼 항목")
         self.key_combo.activated.connect(lambda *_: self._sync_match_summary())
         skip_row.addWidget(self.key_combo)
-        self.key_suffix = label("같으면 같은 사람으로 봅니다", "muted")
+        self.key_suffix = label("같으면 같은 줄로 봅니다", "muted")
         skip_row.addWidget(self.key_suffix)
         skip_row.addStretch(1)
         self.mode_card.body.addLayout(skip_row)
@@ -925,7 +925,7 @@ class ImportWizard(Dialog):
         self.photo_source_combo.setMinimumWidth(180)
         self.photo_source_combo.setAccessibleName("사진 짝 맞추는 방법")
         self.photo_source_combo.setToolTip(
-            "'알아서 찾기'는 사진 파일 이름에 그 사람의 이름이나 사번이 들어 있으면 찾습니다. "
+            "'알아서 찾기'는 사진 파일 이름에 그 줄의 이름이나 번호가 들어 있으면 찾습니다. "
             "열을 고르면 그 열의 값과 이름이 똑같은 파일만 찾습니다.")
         self.photo_source_combo.activated.connect(self._on_photo_source_picked)
         source_row.addWidget(self.photo_source_combo)
@@ -959,8 +959,8 @@ class ImportWizard(Dialog):
         nav = QHBoxLayout()
         nav.setSpacing(SPACE["md"])
         nav.addStretch(1)
-        self.sample_prev = IconButton("chevron-left", "이전 사람", variant="secondary")
-        self.sample_next = IconButton("chevron-right", "다음 사람", variant="secondary")
+        self.sample_prev = IconButton("chevron-left", "이전 줄", variant="secondary")
+        self.sample_next = IconButton("chevron-right", "다음 줄", variant="secondary")
         self.sample_prev.clicked.connect(lambda: self._step_sample(-1))
         self.sample_next.clicked.connect(lambda: self._step_sample(1))
         self.sample_position = label("", "secondary")
@@ -1123,14 +1123,14 @@ class ImportWizard(Dialog):
         if source == AUTO_PHOTO_SOURCE:
             who = self._who(missing_rows)
             if not missing_rows:
-                self.photo_status.setText(f"파일 이름에서 사람을 찾았습니다. {people(total)} 모두 사진이 있습니다.")
+                self.photo_status.setText(f"파일 이름으로 사진을 찾았습니다. {people(total)} 모두 사진이 있습니다.")
             elif found == 0:
-                self.photo_status.setText("이 폴더에서 명단의 이름이나 사번이 들어간 사진을 찾지 못했습니다. "
+                self.photo_status.setText("이 폴더에서 목록의 이름이나 사번이 들어간 사진을 찾지 못했습니다. "
                                           "폴더를 다시 골라 주세요.")
             else:
                 self.photo_status.setText(
-                    f"파일 이름에서 사람을 찾습니다. {people(total)} 중 {people(found)}은 찾았고, "
-                    f"{people(len(missing_rows))}은 못 찾았습니다{who}. 가져온 뒤 명단에서 한 명씩 넣을 수 있습니다.")
+                    f"파일 이름으로 사진을 찾습니다. {people(total)} 중 {people(found)}은 찾았고, "
+                    f"{people(len(missing_rows))}은 못 찾았습니다{who}. 가져온 뒤 목록에서 한 줄씩 넣을 수 있습니다.")
             self.photo_card.set_warn(bool(missing_rows))
             return
         if not missing_rows:
@@ -1143,7 +1143,7 @@ class ImportWizard(Dialog):
                     "폴더나 열을 다시 골라 주세요.")
         else:
             text = (f"'{source}' 열과 같은 이름의 파일을 찾습니다. {people(total)} 중 {people(found)}은 찾았고, "
-                    f"{people(len(missing_rows))}은 못 찾았습니다{who}. 가져온 뒤 명단에서 한 명씩 넣을 수 있습니다.")
+                    f"{people(len(missing_rows))}은 못 찾았습니다{who}. 가져온 뒤 목록에서 한 줄씩 넣을 수 있습니다.")
         self.photo_status.setText(text)
         self.photo_card.set_warn(True)
 
@@ -1162,7 +1162,7 @@ class ImportWizard(Dialog):
         if not shown:
             return ""
         rest = len(rows) - len(shown)
-        return f" ({', '.join(shown)}{f' 외 {rest}명' if rest > 0 else ''})"
+        return f" ({', '.join(shown)}{f' 외 {rest}줄' if rest > 0 else ''})"
 
     def mapping(self) -> dict[str, str | None]:
         return {name: combo.currentData() for name, combo in self.field_combos.items()}
@@ -1227,9 +1227,9 @@ class ImportWizard(Dialog):
                 description = (f"카드의 칸 {design_count}개 중 {matched}개를 맞췄습니다. "
                                "노란 글씨가 있는 칸은 직접 골라 주세요.")
         elif self.field_combos:
-            description = "명단의 항목을 파일의 열과 맞췄습니다. 틀린 곳이 있으면 눌러서 고치세요."
+            description = "목록의 항목을 파일의 열과 맞췄습니다. 틀린 곳이 있으면 눌러서 고치세요."
         else:
-            description = "카드에 아직 사람마다 바뀌는 칸이 없습니다. 파일의 열을 그대로 모두 가져옵니다."
+            description = "카드에 아직 줄마다 바뀌는 칸이 없습니다. 파일의 열을 그대로 모두 가져옵니다."
         if self.stack.currentIndex() == PAGE_MATCH:
             self._set_heading(f"{name}에서 {people(preview.total_rows)}을 가져옵니다", description)
         self._match_description = description
@@ -1305,7 +1305,7 @@ class ImportWizard(Dialog):
             image = None
         self.sample_card.set_image(image)
         if not design_fields(document):
-            self.sample_hint.setText("카드에 이름이나 사진 칸을 놓으면 여기에 사람마다 다르게 나옵니다.")
+            self.sample_hint.setText("카드에 이름이나 사진 칸을 놓으면 여기에 줄마다 다르게 나옵니다.")
         else:
             self.sample_hint.setText("")
         self.sample_hint.setVisible(bool(self.sample_hint.text()))
@@ -1351,7 +1351,7 @@ class ImportWizard(Dialog):
         self.fix_hint = label("", "muted", wrap=True)
         box.addWidget(self.fix_hint)
         self.done_cards_box = Card(padding=SPACE["lg"], sunken=True, spacing=SPACE["md"])
-        self.done_cards_title = label("가져온 사람의 카드는 이렇게 나옵니다", "label")
+        self.done_cards_title = label("가져온 카드는 이렇게 나옵니다", "label")
         self.done_cards_box.body.addWidget(self.done_cards_title)
         cards = QHBoxLayout()
         cards.setSpacing(SPACE["md"])
@@ -1412,12 +1412,12 @@ class ImportWizard(Dialog):
             return
         if self.store is None:
             if self._store_factory is None:
-                self._show_match_error("명단을 저장할 곳을 정하지 못했습니다.")
+                self._show_match_error("목록을 저장할 곳을 정하지 못했습니다.")
                 return
             try:
                 self.store = self._store_factory(Path(self.preview.path).stem)
             except (DataError, OSError) as exc:
-                self._show_match_error(f"명단 파일을 만들 수 없습니다. {exc}")
+                self._show_match_error(f"목록 파일을 만들 수 없습니다. {exc}")
                 return
             self.created_store = True
         store = self.store
@@ -1462,7 +1462,7 @@ class ImportWizard(Dialog):
         self._discard_created_store()
         self._show_page(PAGE_MATCH)
         self.match_banner.set_kind("info")
-        self.match_banner.set_text("가져오기를 멈췄습니다. 명단은 바뀌지 않았습니다.")
+        self.match_banner.set_text("가져오기를 멈췄습니다. 목록은 바뀌지 않았습니다.")
         self.match_banner.setVisible(True)
 
     def _import_done(self, outcome: ImportOutcome) -> None:
@@ -1471,8 +1471,8 @@ class ImportWizard(Dialog):
         if result.inserted:
             heading = f"{outcome.file_name}에서 {people(result.inserted)}을 가져왔습니다"
         else:
-            heading = "새로 가져온 사람이 없습니다"
-        self._set_heading(heading, f"이제 명단에는 모두 {people(outcome.total)}이 있습니다.")
+            heading = "새로 가져온 줄이 없습니다"
+        self._set_heading(heading, f"이제 목록에는 모두 {people(outcome.total)}이 있습니다.")
 
         while self.done_lines.count():
             child = self.done_lines.takeAt(0)
@@ -1485,14 +1485,14 @@ class ImportWizard(Dialog):
         if result.created_columns:
             names = ", ".join(result.created_columns[:8])
             more = f" 외 {len(result.created_columns) - 8}개" if len(result.created_columns) > 8 else ""
-            lines.append(("check", "ok_text", f"명단에 들어간 항목: {names}{more}"))
+            lines.append(("check", "ok_text", f"목록에 들어간 항목: {names}{more}"))
         if outcome.skipped_existing:
-            lines.append(("info", "info_text", f"이미 명단에 있는 {people(outcome.skipped_existing)}은 건너뛰었습니다."))
+            lines.append(("info", "info_text", f"이미 목록에 있는 {people(outcome.skipped_existing)}은 건너뛰었습니다."))
         if outcome.photo_field and (outcome.photo_found or outcome.photo_missing):
             if outcome.photo_missing:
                 lines.append(("warning", "warn_text",
-                              f"사진을 못 찾은 사람이 {people(outcome.photo_missing)} 있습니다. "
-                              "명단 위쪽의 '사진 없음'을 누르면 모아 볼 수 있고, 사진 칸을 두 번 눌러 넣을 수 있습니다."))
+                              f"{people(outcome.photo_missing)}은 사진을 못 찾았습니다. "
+                              "목록 위쪽의 '사진 없음'을 누르면 모아 볼 수 있고, 사진 칸을 두 번 눌러 넣을 수 있습니다."))
             else:
                 lines.append(("check", "ok_text", f"{people(outcome.photo_found)} 모두 사진을 찾았습니다."))
         blank = result.skipped
@@ -1513,7 +1513,7 @@ class ImportWizard(Dialog):
         self.warning_list.setPlainText("\n".join(value_warnings))
         self._toggle_warnings(False)
         self._fill_done_cards(result.inserted)
-        self.fix_hint.setText("명단에서 그 칸을 골라 Enter를 누르면 바로 고칠 수 있습니다." if value_warnings else "")
+        self.fix_hint.setText("목록에서 그 칸을 골라 Enter를 누르면 바로 고칠 수 있습니다." if value_warnings else "")
         self.fix_hint.setVisible(bool(value_warnings))
         self._show_page(PAGE_DONE)
 
@@ -1556,10 +1556,10 @@ class ImportWizard(Dialog):
         elif page == PAGE_MATCH:
             total = self.preview.total_rows if self.preview else 0
             replace_mode = self._has_people() and self.mode_control.current() == "replace"
-            self.next_button.setText(f"{people(total)}으로 바꾸기" if replace_mode else f"{people(total)} 가져오기")
+            self.next_button.setText(f"{people(total)}로 바꾸기" if replace_mode else f"{people(total)} 가져오기")
             self.next_button.setEnabled(ready)
         elif page == PAGE_DONE:
-            self.next_button.setText("명단 보기")
+            self.next_button.setText("목록 보기")
             self.next_button.setEnabled(True)
 
     def go_next(self) -> None:

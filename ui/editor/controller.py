@@ -425,15 +425,15 @@ class EditorController(QObject):
     def add_bound_field(self, column: str, kind: str = "text", pos: tuple[float, float] | None = None) -> Item:
         """명단의 열에 묶인 항목을 추가한다(열 칩을 카드에 끌어다 놓았을 때)."""
         if kind not in FIELD_KINDS:
-            raise EditorError(f"명단 항목으로 넣을 수 없는 종류입니다: {kind}")
+            raise EditorError(f"목록 항목으로 넣을 수 없는 종류입니다: {kind}")
         if not column:
-            raise EditorError("명단 항목 이름이 비어 있습니다.")
+            raise EditorError("목록 항목 이름이 비어 있습니다.")
         defaults: dict[str, Any] = {"name": column, "source": ColumnSource(column=column)}
         if kind == "text":
             defaults["auto_shrink"] = True
         item = self._make_item(kind, defaults)
         self._place(item, pos)
-        self._push(commands.AddItemsCommand(self, f"명단 항목 '{column}' 추가", self._side_key, [item]))
+        self._push(commands.AddItemsCommand(self, f"목록 항목 '{column}' 추가", self._side_key, [item]))
         return item
 
     def _make_item(self, kind: str, overrides: dict[str, Any]) -> Item:
@@ -904,7 +904,7 @@ class EditorController(QObject):
             elif not value:
                 issues.append((
                     "empty_image",
-                    "이 사람의 사진이 없습니다." if uses_columns else "넣을 이미지를 아직 고르지 않았습니다.",
+                    "이 줄에는 사진이 없습니다." if uses_columns else "넣을 이미지를 아직 고르지 않았습니다.",
                 ))
             elif not os.path.isfile(value):
                 issues.append(("missing_asset", f"이미지 파일을 찾을 수 없습니다: {os.path.basename(str(value))}"))

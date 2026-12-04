@@ -16,7 +16,7 @@ def read_csv(path):
 
 
 def test_export_csv_has_bom_and_all_rows(people, tmp_path):
-    path = tmp_path / "내보내기" / "명단.csv"
+    path = tmp_path / "내보내기" / "목록.csv"
     assert export_csv(people, path) == 5
     assert path.read_bytes().startswith(b"\xef\xbb\xbf")
     rows = read_csv(path)
@@ -24,7 +24,7 @@ def test_export_csv_has_bom_and_all_rows(people, tmp_path):
     assert rows[1] == ["김철수", "00123", "영업부", "31", "2020-03-02"]
     assert rows[4] == ["최지우", "00126", "", "", ""]
     assert len(rows) == 6
-    assert [p.name for p in path.parent.iterdir()] == ["명단.csv"]
+    assert [p.name for p in path.parent.iterdir()] == ["목록.csv"]
 
 
 def test_export_csv_filter_order_columns_and_status(people, tmp_path):
@@ -94,7 +94,7 @@ def test_export_xlsx_types_and_text_safety(people, tmp_path):
     people.update(ids[0], {"메모": "=1+1"})
     people.update(ids[1], {"입사일": "미정"})
     people.mark_printed(ids[0])
-    path = tmp_path / "명단.xlsx"
+    path = tmp_path / "목록.xlsx"
     assert export_xlsx(people, path, include_print_status=True) == 5
 
     sheet = load_workbook(path).active
@@ -110,7 +110,7 @@ def test_export_xlsx_types_and_text_safety(people, tmp_path):
     assert sheet[3][4].value == "미정"
     assert sheet[5][2].value is None and sheet[5][3].value is None
     assert sheet.max_row == 6
-    assert [p.name for p in tmp_path.iterdir() if p.suffix == ".xlsx"] == ["명단.xlsx"]
+    assert [p.name for p in tmp_path.iterdir() if p.suffix == ".xlsx"] == ["목록.xlsx"]
 
 
 def test_xlsx_round_trip_through_importer(people, tmp_path):

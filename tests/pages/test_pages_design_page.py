@@ -33,12 +33,12 @@ def shell(qapp, settings, workspace):
     window.close()
 
 
-# ---------------------------------------------------------------- 명단으로 미리 보기
+# ---------------------------------------------------------------- 목록으로 미리 보기
 
 def test_preview_bar_without_list(editor):
     bar = editor.preview_bar
     assert not bar.prev_button.isVisible() and not bar.next_button.isVisible()
-    assert bar.empty_label.isVisible() and "명단을 넣으면" in bar.empty_label.text()
+    assert bar.empty_label.isVisible() and "목록을 넣으면" in bar.empty_label.text()
     assert not bar.photo_chip.isVisible() and not bar.column_chip.isVisible()
 
 
@@ -47,7 +47,7 @@ def test_record_navigation_updates_canvas_preview(editor, workspace, people_stor
     bar, controller = editor.preview_bar, editor.controller
     ids = people_store.ids()
     assert bar.record_ids() == ids
-    assert bar.position_label.text() == "4명"
+    assert bar.position_label.text() == "4장"
     assert controller.preview_record is None
     assert not bar.prev_button.isEnabled() and bar.next_button.isEnabled()
 
@@ -91,7 +91,7 @@ def test_warning_chips_for_missing_photos_and_columns(editor, workspace, people_
     workspace.set_store(people_store)
     bar = editor.preview_bar
     bar.refresh_warnings()
-    assert bar.photo_chip.isVisible() and bar.photo_chip.text() == "사진 없는 사람 1명"
+    assert bar.photo_chip.isVisible() and bar.photo_chip.text() == "사진 없는 카드 1장"
     assert not bar.column_chip.isVisible()
 
     editor.add_field("학번")
@@ -156,7 +156,7 @@ def test_problem_list_selects_item(editor):
 
     editor.undo()
     controller.clear_selection()
-    assert card.problem_rows == [] and "명단을 넣습니다" in editor.footer_hint()
+    assert card.problem_rows == [] and "목록을 넣습니다" in editor.footer_hint()
 
 
 def test_problem_on_back_side_switches_side(editor):
@@ -294,7 +294,7 @@ def test_shell_registration_wires_document_name_and_footer(shell, qapp):
     assert design.shell is shell
     assert shell.current_page_id() == "design"
     assert shell.top_bar.document_name() == "새 카드"
-    assert [button.text() for button in shell.footer_buttons()] == ["다음: 명단 넣기"]
+    assert [button.text() for button in shell.footer_buttons()] == ["다음: 목록 넣기"]
     assert "시작할 모양" in shell.footer_hint_text()
     assert not shell.top_bar.undo_button.isEnabled()
 
@@ -302,7 +302,7 @@ def test_shell_registration_wires_document_name_and_footer(shell, qapp):
     pump(qapp)
     assert shell.top_bar.document_name() == "사원증"
     assert shell.top_bar.document_state_text() == ""
-    assert "명단을 넣습니다" in shell.footer_hint_text()
+    assert "목록을 넣습니다" in shell.footer_hint_text()
 
     design.add("text")
     assert shell.top_bar.document_state_text() == "저장 안 한 변경이 있습니다"

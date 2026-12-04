@@ -1,4 +1,4 @@
-"""다눌이 쓰던 Access 명단(.mdb) 가져오기. Access 엔진이 있는 PC에서만 실제 파일로 돈다."""
+"""다눌이 쓰던 Access 목록(.mdb) 가져오기. Access 엔진이 있는 PC에서만 실제 파일로 돈다."""
 
 import subprocess
 import sys
@@ -33,7 +33,7 @@ $c.Close()
 
 @pytest.fixture
 def mdb(tmp_path):
-    path = tmp_path / "다눌 명단.mdb"
+    path = tmp_path / "다눌 목록.mdb"
     done = subprocess.run(["powershell", "-NoProfile", "-Command", _MAKE], capture_output=True,
                           env={**__import__("os").environ, "MDB_PATH": str(path)})
     if done.returncode != 0 or not path.exists():

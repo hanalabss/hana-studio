@@ -168,7 +168,7 @@ class SettingsPage(BasePage):
         self.language_combo.setToolTip("메뉴·버튼 같은 화면 글자를 바꿉니다. 프로그램을 다시 시작하면 적용됩니다.")
         panel.body.addWidget(FormRow("언어 (Language)", self.language_combo,
                                      orientation="horizontal", label_width=_LABEL_WIDTH, control_align="left"))
-        self.guide_check = QCheckBox("카드 꾸미기, 명단 넣기, 인쇄하기 순서 안내 보기")
+        self.guide_check = QCheckBox("카드 꾸미기, 목록 넣기, 인쇄하기 순서 안내 보기")
         self.guide_check.setEnabled(False)
         self.guide_check.toggled.connect(self._on_guide_toggled)
         guide = QVBoxLayout()
@@ -208,8 +208,8 @@ class SettingsPage(BasePage):
         self.copies = StepperField(1, 1, COPIES_MAX, 1, 0, "장")
         self.copies.setFixedWidth(200)
         self.copies.valueChanged.connect(lambda value: self.prefs.set_copies(int(value)))
-        self.copies.setAccessibleName("한 사람에 몇 장")
-        panel.body.addWidget(FormRow("한 사람에 몇 장", self.copies, orientation="horizontal",
+        self.copies.setAccessibleName("카드마다 몇 장씩")
+        panel.body.addWidget(FormRow("카드마다 몇 장씩", self.copies, orientation="horizontal",
                                      label_width=_LABEL_WIDTH, control_align="left"))
         self.stop_check = QCheckBox("한 장이 실패하면 남은 카드는 찍지 않고 멈추기")
         self.stop_check.toggled.connect(self.prefs.set_stop_on_error)
@@ -386,7 +386,7 @@ class SettingsPage(BasePage):
     # ---- 폴더 자동 인쇄 ----
     def _build_auto_print(self, auto) -> Panel:
         self.auto = auto
-        panel = Panel("폴더 자동 인쇄", "폴더에 명단 파일(CSV·Excel)을 넣으면 고른 디자인으로 바로 인쇄합니다.")
+        panel = Panel("폴더 자동 인쇄", "폴더에 목록 파일(CSV·Excel)을 넣으면 고른 디자인으로 바로 인쇄합니다.")
         panel.body.setSpacing(SPACE["md"])
         self.auto_folder_label = label("", "muted", wrap=True)
         self.auto_folder_button = SecondaryButton("폴더 고르기", "sm", icon="folder")
@@ -480,7 +480,7 @@ class SettingsPage(BasePage):
         self.retention_combo.currentIndexChanged.connect(
             lambda index: self.prefs.set_retention_days(RETENTION_CHOICES[index][0]))
         self.retention_combo.setAccessibleName("기록을 두는 기간")
-        self.retention_combo.setToolTip("이 기간이 지난 기록은 프로그램을 켤 때 지웁니다. 명단에 적힌 '뽑은 날짜'는 지우지 않습니다.")
+        self.retention_combo.setToolTip("이 기간이 지난 기록은 프로그램을 켤 때 지웁니다. 목록에 적힌 '뽑은 날짜'는 지우지 않습니다.")
         panel.body.addWidget(FormRow("기록을 두는 기간", self.retention_combo,
                                      orientation="horizontal", label_width=_LABEL_WIDTH, control_align="left"))
         return panel
@@ -516,7 +516,7 @@ class SettingsPage(BasePage):
             ("data", "설정과 인쇄 기록", data,
              f"인쇄 기록 파일: {os.path.basename(default_history_path())}"),
             ("documents", "내 문서", os.path.join(os.path.expanduser("~"), "Documents"),
-             "디자인과 명단 파일은 저장할 때 고른 곳에 있습니다. 보통 여기에 둡니다."),
+             "디자인과 목록 파일은 저장할 때 고른 곳에 있습니다. 보통 여기에 둡니다."),
         ]
 
     def _build_admin(self) -> Panel:

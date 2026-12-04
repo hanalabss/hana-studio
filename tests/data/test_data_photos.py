@@ -88,7 +88,7 @@ def test_locator_caches_listing_until_refresh(folder):
 
 
 def make_store(tmp_path, folder):
-    store = DataStore(tmp_path / "명단.hsdata")
+    store = DataStore(tmp_path / "목록.hsdata")
     store.add_column("이름")
     store.add_column("사진", "photo")
     set_photo_folder(store, "사진", folder)
@@ -159,9 +159,9 @@ def test_adjustment_helpers(tmp_path, folder):
         assert clear_adjustments(store, "사진") == 5
         assert get_adjustment(store, ids[0], "사진") == PhotoAdjustment()
 
-    with DataStore(tmp_path / "명단.hsdata") as reopened:
+    with DataStore(tmp_path / "목록.hsdata") as reopened:
         set_adjustment(reopened, 1, "사진", PhotoAdjustment(2.0, 0.5, 0.5))
-    with DataStore(tmp_path / "명단.hsdata") as again:
+    with DataStore(tmp_path / "목록.hsdata") as again:
         assert get_adjustment(again, 1, "사진") == PhotoAdjustment(2.0, 0.5, 0.5)
 
 

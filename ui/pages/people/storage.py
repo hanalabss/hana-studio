@@ -37,7 +37,7 @@ def data_folder() -> Path:
 
 
 def _clean_name(name: str) -> str:
-    return _BAD_CHARS.sub(" ", name).strip(" .") or "명단"
+    return _BAD_CHARS.sub(" ", name).strip(" .") or "목록"
 
 
 def _unique(path: Path) -> Path:
@@ -61,7 +61,7 @@ def new_list_path(design_path: str | os.PathLike | None, name_hint: str | None =
     beside = beside_design_path(design_path)
     if beside is not None:
         return _unique(beside)
-    name = _clean_name(name_hint or f"명단 {datetime.now():%Y-%m-%d}")
+    name = _clean_name(name_hint or f"목록 {datetime.now():%Y-%m-%d}")
     return _unique(data_folder() / f"{name}{LIST_SUFFIX}")
 
 
