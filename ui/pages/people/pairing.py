@@ -111,6 +111,13 @@ def pair_document(pairs: list[Pair]) -> Document:
     return document
 
 
+def is_pair_card(document: Document) -> bool:
+    """비어 있거나 pair_document가 만든 그대로인 카드인지."""
+    return all(not side.background and all(
+        item.kind == "image" and item.source is not None and item.source.columns() <= {FRONT, BACK}
+        for item in side.items) for side in document.sides.values())
+
+
 def fill_store(store: DataStore, pairs: list[Pair]) -> None:
     """짝 하나를 목록 한 줄로 넣는다."""
     pairs = [p for p in pairs if p]

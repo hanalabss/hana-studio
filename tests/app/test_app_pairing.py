@@ -93,6 +93,10 @@ def test_an_excel_list_with_front_and_back_opens_the_pairs(app_env, app_window, 
     assert printed(app_window) == PAIRS
     assert [row["이름"] for row in app_window.workspace.store.rows()] == ["첫째", "둘째"]
 
+    seen.clear()                                         # 한 번 인쇄한 뒤 다음 엑셀을 넣어도 같은 창이 열린다
+    page(app_window, "list").start_import(path)
+    assert len(seen) == 2 and printed(app_window) == PAIRS
+
 
 def test_one_back_for_every_card_and_missing_names(app_env, pictures, tmp_path):
     from data.importers import preview_file

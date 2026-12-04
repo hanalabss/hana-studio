@@ -72,7 +72,7 @@ DEFAULT_COLUMNS = ("이름", "부서")
 class PeoplePage(BasePage):
     """workspace의 명단을 보여 주고 고친다. 보는 조건과 체크한 사람은 workspace에 그대로 알린다."""
 
-    pairRequested = Signal(object)      # 앞뒤 그림 짝짓기. 엑셀 미리보기(ImportPreview) 또는 None
+    pairRequested = Signal(object)      # 앞뒤 그림 짝짓기. 가져온 엑셀(ImportPreview)
 
     def __init__(self, workspace, parent: QWidget | None = None, settings=None):
         super().__init__("목록", parent)
@@ -99,7 +99,6 @@ class PeoplePage(BasePage):
         self.empty_view.manualRequested.connect(lambda: self.start_manual())
         self.empty_view.sampleRequested.connect(lambda: self.get_sample())
         self.empty_view.openRequested.connect(self.open_list)
-        self.empty_view.pairRequested.connect(lambda: self.pairRequested.emit(None))
         self._stack.addWidget(self.empty_view)
         self._main = QWidget(self)
         self._stack.addWidget(self._main)

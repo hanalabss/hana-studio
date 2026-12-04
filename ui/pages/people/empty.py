@@ -7,10 +7,9 @@ from PySide6.QtGui import QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from ui.theme import SPACE
-from ui.widgets import IconWidget, PrimaryButton, QuietButton, SecondaryButton, label, paint_icon, theme_color
+from ui.widgets import IconWidget, PrimaryButton, QuietButton, label, paint_icon, theme_color
 
 from .inputs import Rethemed
-from .pairing import PAIR_BUTTON_TEXT
 from .storage import RecentList
 from .text import SAMPLE_BUTTON_TEXT, SAMPLE_BUTTON_TIP
 
@@ -106,7 +105,6 @@ class EmptyView(QWidget):
     importRequested = Signal()
     manualRequested = Signal()
     sampleRequested = Signal()
-    pairRequested = Signal()
     openRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None):
@@ -144,7 +142,7 @@ class EmptyView(QWidget):
         zone.addWidget(self.heading)
         zone.addSpacing(SPACE["sm"])
         self.guidance = label(
-            "한 줄이 카드 한 장이 됩니다. 사람 명단이든 상품·캐릭터 목록이든 됩니다.\n원래 파일은 고치지 않습니다.",
+            "한 줄이 카드 한 장이 됩니다. 사람 명단이든 상품·캐릭터 목록이든 됩니다.\n앞뒤 그림을 짝지으려면 '앞면', '뒷면' 열에 그림 파일 이름을 적으세요.\n원래 파일은 고치지 않습니다.",
             "secondary")
         self.guidance.setAlignment(Qt.AlignHCenter)
         zone.addWidget(self.guidance)
@@ -175,16 +173,6 @@ class EmptyView(QWidget):
         manual.addWidget(self.manual_button)
         manual.addStretch(1)
         column.addLayout(manual)
-
-        pictures = QHBoxLayout()
-        pictures.setSpacing(SPACE["md"])
-        pictures.addStretch(1)
-        pictures.addWidget(label("앞면과 뒷면 그림이 따로 있나요?", "secondary"))
-        self.pair_button = SecondaryButton(PAIR_BUTTON_TEXT, icon="image")
-        self.pair_button.clicked.connect(self.pairRequested)
-        pictures.addWidget(self.pair_button)
-        pictures.addStretch(1)
-        column.addLayout(pictures)
 
         self.recent_box = QWidget()
         self.recent_box.setFixedWidth(600)

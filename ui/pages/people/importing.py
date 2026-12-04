@@ -52,7 +52,7 @@ from ui.widgets import (
 )
 
 from .inputs import ElidedLabel, Rethemed
-from .pairing import pair_columns
+from .pairing import is_pair_card, pair_columns
 from .preview import CardView, render_card_image
 from .text import (
     DELIMITER_NAMES,
@@ -623,7 +623,7 @@ class ImportWizard(Dialog):
         self._worker: Worker | None = None
         self._busy = False
         self._fields: list[DesignField] = []
-        self.offer_pairs = False                         # 빈 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
+        self.offer_pairs = False                         # 빈 카드나 앞뒤 그림 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
         self.pair_preview: ImportPreview | None = None
         self._photo_field: str | None = None
         self._photo_folder: str | None = None
@@ -1662,7 +1662,7 @@ class ImportWizard(Dialog):
     def go_next(self) -> None:
         page = self.stack.currentIndex()
         if page == PAGE_FILE and self.preview is not None and self.preview.total_rows > 0 and not self._busy:
-            if self.offer_pairs and self._blank_card() and pair_columns([c.name for c in self.preview.columns]):
+            if self.offer_pairs and self._can_pair() and pair_columns([c.name for c in self.preview.columns]):
                 self.pair_preview = self.preview
                 self.reject()
                 return
@@ -1672,9 +1672,10 @@ class ImportWizard(Dialog):
         elif page == PAGE_DONE:
             self.accept()
 
-    def _blank_card(self) -> bool:
+    def _can_pair(self) -> bool:
+        """카드를 새로 만들어도 잃을 것이 없는지: 비어 있거나, 앞뒤 그림만 깔린 저장 안 한 카드."""
         editor = self._workspace.editor
-        return editor.path is None and not any(s.items or s.background for s in editor.document.sides.values())
+        return editor.path is None and is_pair_card(editor.document)
 
     def go_back(self) -> None:
         if self.stack.currentIndex() == PAGE_MATCH:
