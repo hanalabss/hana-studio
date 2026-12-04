@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPen
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from ui.theme import SPACE
 from ui.widgets import IconWidget, PrimaryButton, QuietButton, SecondaryButton, label, paint_icon, theme_color
@@ -111,7 +111,15 @@ class EmptyView(QWidget):
 
     def __init__(self, parent: QWidget | None = None):
         super().__init__(parent)
-        outer = QVBoxLayout(self)
+        frame = QVBoxLayout(self)
+        frame.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll.setFocusPolicy(Qt.NoFocus)
+        frame.addWidget(self.scroll)
+        self.content = QWidget()
+        outer = QVBoxLayout(self.content)
         outer.setContentsMargins(SPACE["xl"], SPACE["xl"], SPACE["xl"], SPACE["xl"])
         outer.addStretch(3)
         row = QHBoxLayout()
@@ -128,7 +136,8 @@ class EmptyView(QWidget):
         zone = QVBoxLayout(self.zone)
         zone.setContentsMargins(40, 34, 40, 30)
         zone.setSpacing(0)
-        zone.addWidget(_SheetToCards(), 0, Qt.AlignHCenter)
+        self.picture = _SheetToCards()
+        zone.addWidget(self.picture, 0, Qt.AlignHCenter)
         zone.addSpacing(SPACE["xl"])
         self.heading = label("엑셀이나 CSV 파일을 가져오세요", "heading")
         self.heading.setAlignment(Qt.AlignHCenter)
@@ -195,6 +204,35 @@ class EmptyView(QWidget):
         self.details.setTextInteractionFlags(Qt.TextSelectableByMouse)
         column.addWidget(self.details)
 
+        self.scroll.setWidget(self.content)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        """높이가 모자라면 설명 그림을 숨긴다. 그래도 모자라면 스크롤된다."""
+        self.content.setMinimumHeight(0)
+        for shown in (True, False):
+            self.picture.setVisible(shown)
+            need = self._needed_height()
+            if need <= self.height():
+                break
+        self.content.setMinimumHeight(need)
+
+    def _needed_height(self) -> int:
+        self.zone.layout().invalidate()
+        self.zone.layout().activate()
+        self.zone.updateGeometry()
+        layout = self.content.layout()
+        layout.invalidate()
+        layout.activate()
+        return layout.totalHeightForWidth(self.width()) if layout.hasHeightForWidth() else layout.totalSizeHint().height()
+
     def set_drop_active(self, active: bool) -> None:
         self.zone.set_active(active)
 
@@ -230,3 +268,5 @@ class EmptyView(QWidget):
             self.recent_buttons.append(button)
             self._recent_rows.addWidget(row_widget)
         self.recent_box.setVisible(bool(lists))
+        if self.isVisible():
+            self._fit()
