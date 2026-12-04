@@ -43,7 +43,10 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
     """메인 창(AppShell)을 만들어 돌려준다. QApplication과 테마 적용은 호출하는 쪽에서 먼저 한다."""
     from ui.pages.design import DesignPage
     from ui.pages.history import HistoryPage
+    from data.errors import DataError
+    from design.storage import StorageError
     from ui.pages.people import PeoplePage
+    from ui.pages.people.pairing import PairDialog, pair_document
     from ui.pages.printer import PrinterPage
     from ui.pages.printing import PrintPage
     from ui.pages.services import AppServices
@@ -70,7 +73,7 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
         return services.printers.capabilities() if services.printers.current() is not None else None
 
     design = DesignPage(workspace, capabilities=printer_capabilities)
-    people = PeoplePage(workspace)
+    people = PeoplePage(workspace, card_view=True)
     printing = PrintPage(workspace, services)
     history = HistoryPage(workspace, services)
 
@@ -81,6 +84,29 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
             printing.refresh_now()
 
     printing.otherImageRequested.connect(print_another_image)
+
+    def pair_pictures(preview=None) -> None:
+        """앞뒤 그림 짝지어 인쇄: 짝을 다 맞추면 카드와 목록을 만들고 인쇄 화면으로 간다."""
+        if not design.confirm_replace():
+            return
+        dialog = PairDialog(shell)
+        try:
+            if preview is not None:
+                dialog.load_preview(preview)
+            if dialog.exec() != PairDialog.Accepted:
+                return
+            pairs = dialog.pairs()
+            design.start_with_document(pair_document(pairs))      # 새 목록이 앞 카드 파일 옆에 놓이지 않게 카드부터 바꾼다
+            people.use_pairs(pairs)
+        except (DataError, StorageError, OSError) as exc:
+            shell.show_toast(f"카드를 만들지 못했습니다. {exc}", "error")
+            return
+        finally:
+            dialog.deleteLater()
+        shell.navigate(PAGE_PRINT)
+
+    design.pairRequested.connect(lambda: pair_pictures())
+    people.pairRequested.connect(pair_pictures)
 
     shell.register_page(PAGE_DESIGN, design, "디자인", "design", step_label="카드 꾸미기")
     shell.register_page(PAGE_LIST, people, "목록", "people", step_label="목록 넣기")

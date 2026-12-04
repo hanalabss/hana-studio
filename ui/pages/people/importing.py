@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 from PySide6.QtCore import QThread, QTimer, Qt, Signal
 from PySide6.QtGui import QPainter, QPen
@@ -51,7 +52,9 @@ from ui.widgets import (
     theme_color,
 )
 
+from .autocard import fill_blank_card, is_blank_card, place_columns
 from .inputs import ElidedLabel, Rethemed
+from .pairing import pair_columns
 from .preview import CardView, render_card_image
 from .text import (
     DELIMITER_NAMES,
@@ -71,6 +74,7 @@ AUTO_PHOTO_SOURCE = "::auto::"        # 사진 짝 맞추기: 열 하나가 아�
 AUTO_PHOTO_LABEL = "알아서 찾기"
 _KEY_WORDS = ("사번", "사원번호", "직원번호", "학번", "회원번호", "번호", "id", "no", "코드")
 _NAME_WORDS = ("이름", "성명", "name")
+_PICTURE_WORDS = ("앞면", "뒷면", "사진", "그림", "이미지", "front", "back", "photo", "image")
 PREVIEW_ROWS = 10
 
 
@@ -219,17 +223,48 @@ def auto_photo_names(preview: ImportPreview, folder: str | os.PathLike | None) -
     return _auto_cache["names"]
 
 
+def count_pictures(preview: ImportPreview, folder: str | os.PathLike) -> int:
+    """앞쪽 줄에 적힌 값 가운데 폴더에 같은 이름의 그림이 있는 개수."""
+    locator = PhotoLocator(folder)
+    return sum(locator.find(value) is not None for row in preview.rows[:300] for value in row)
+
+
+def picture_columns(preview: ImportPreview, folder: str | os.PathLike | None) -> list[str]:
+    """그림 파일 이름이 적힌 열들(예: 앞면, 뒷면). 확장자 없이 적었으면 폴더에 정말 있는 이름인지 본다."""
+    found = []
+    pair = pair_columns([c.name for c in preview.columns]) or ()      # 앞면·뒷면은 파일을 못 찾아도 그림이다
+    locator = PhotoLocator(folder) if folder else None
+    for index, column in enumerate(preview.columns):
+        if column.type == "photo" or column.name in pair:
+            found.append(column.name)
+            continue
+        if locator is None or not any(word in _name_key(column.name) for word in _PICTURE_WORDS):
+            continue
+        values = [row[index] for row in preview.rows[:300] if row[index].strip()]
+        if values and sum(locator.find(value) is not None for value in values) * 2 >= len(values):
+            found.append(column.name)
+    return found
+
+
 def suggest_photo_source(preview: ImportPreview, folder: str | os.PathLike | None,
-                         preferred: str | None = None) -> str | None:
-    """사진 파일 이름이 들어 있을 만한 열. 폴더가 있으면 실제로 가장 많이 맞는 열을 고른다."""
+                         preferred: str | None = None, others: Iterable[str] = ()) -> str | None:
+    """사진 파일 이름이 들어 있을 만한 열. 폴더가 있으면 실제로 가장 많이 맞는 열을 고른다.
+
+    others: 다른 사진 칸(뒷면 등)이 쓰는 열. 있으면 이름이 맞는 열을 먼저 쓰고, 다른 칸의 열은 고르지 않는다.
+    """
+    others = set(others)
     names = [c.name for c in preview.columns]
     if not names:
         return None
+    if others and preferred in names:
+        return preferred
     if folder:
         locator = PhotoLocator(folder)
         sample = preview.rows[:300]
         best, best_hits = None, 0
         for index, name in enumerate(names):
+            if name in others:
+                continue
             hits = sum(1 for row in sample if locator.find(row[index]) is not None)
             if hits > best_hits or (hits == best_hits and hits and name == preferred):
                 best, best_hits = name, hits
@@ -304,6 +339,7 @@ class ImportPlan:
     photo_field: str | None = None
     photo_source: str | None = None
     photo_folder: str | None = None
+    other_photo_fields: list[str] = field(default_factory=list)      # 카드의 나머지 사진 칸(뒷면 등)
 
 
 @dataclass
@@ -344,7 +380,7 @@ def resolve_plan(plan: ImportPlan) -> tuple[ImportPreview, dict[str, str | None]
     photo_direct = False
     if plan.photo_field and plan.photo_source in names and plan.photo_source not in column_map:
         source_column = preview.columns[names.index(plan.photo_source)]
-        if source_column.type == "photo":
+        if source_column.type == "photo" or plan.photo_source == plan.photo_field:
             column_map[plan.photo_source] = plan.photo_field
             photo_direct = True
 
@@ -447,8 +483,21 @@ def run_import(store: DataStore, plan: ImportPlan,
 
     total = len(preview.rows)
     preview = replace(preview, rows=_ReportingRows(preview.rows, report, cancelled))
+    others = set(plan.other_photo_fields)
+    others.update(column_map.get(name) for name in picture_columns(plan.preview, plan.photo_folder))
+    others -= {None, plan.photo_field}
+    old_folder = (store.column(plan.photo_field).options.get("folder")
+                  if plan.photo_field and store.has_column(plan.photo_field) else None)
     with store.transaction():
         outcome.result = import_into(store, preview, column_map, plan.mode)
+        for name in others:
+            if not store.has_column(name):
+                continue
+            if store.column(name).type != "photo":
+                store.set_column_type(name, "photo")
+            # 따로 정해 둔 폴더가 있으면 그대로 두고, 아니면 첫 사진 칸과 같은 폴더를 쓴다.
+            if plan.photo_folder and store.column(name).options.get("folder") in (None, "", old_folder):
+                set_photo_folder(store, name, plan.photo_folder)
         if plan.photo_field and store.has_column(plan.photo_field):
             if store.column(plan.photo_field).type != "photo":
                 store.set_column_type(plan.photo_field, "photo")
@@ -583,6 +632,8 @@ class ImportWizard(Dialog):
         self._worker: Worker | None = None
         self._busy = False
         self._fields: list[DesignField] = []
+        self.offer_pairs = False                         # 꾸미지 않은 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
+        self.pair_preview: ImportPreview | None = None
         self._photo_field: str | None = None
         self._photo_folder: str | None = None
         self._photo_source_touched = False
@@ -956,6 +1007,9 @@ class ImportWizard(Dialog):
         self.sample_card = CardView()
         self.sample_card.setFixedWidth(320)
         side.addWidget(self.sample_card)
+        self.sample_back_card = CardView()             # 양면 카드면 뒷면도 함께 보여 준다
+        self.sample_back_card.setVisible(False)
+        side.addWidget(self.sample_back_card, 0, Qt.AlignHCenter)
         nav = QHBoxLayout()
         nav.setSpacing(SPACE["md"])
         nav.addStretch(1)
@@ -992,6 +1046,7 @@ class ImportWizard(Dialog):
             self._photo_folder = str(Path(self._path).parent)      # 명단 파일 옆에 사진이 있으면 그 폴더를 쓴다
         if self._photo_field is None and (file_has_photo or self._photo_folder):
             self._photo_field = DEFAULT_PHOTO_FIELD      # 사진 폴더를 이미 골랐으면 카드에 사진 칸이 없어도 쓴다
+        self._adopt_picture_column()
 
         while self.field_grid.count():
             child = self.field_grid.takeAt(0)
@@ -1028,11 +1083,7 @@ class ImportWizard(Dialog):
             self.field_grid.setColumnStretch(column, 1)
         self.field_grid_host.setVisible(bool(normal))
 
-        while self.photo_tag_holder.count():
-            child = self.photo_tag_holder.takeAt(0)
-            if child.widget() is not None:
-                child.widget().deleteLater()
-        self.photo_tag_holder.addWidget(_FieldTag(self._photo_field or DEFAULT_PHOTO_FIELD))
+        self._sync_photo_tag()
         self.photo_source_combo.blockSignals(True)
         self.photo_source_combo.clear()
         self.photo_source_combo.addItem(AUTO_PHOTO_LABEL, AUTO_PHOTO_SOURCE)
@@ -1044,8 +1095,11 @@ class ImportWizard(Dialog):
             folder = self.store.column(self._photo_field).options.get("folder")
             self._photo_folder = str(folder) if folder else None
         preferred = suggestion.get(self._photo_field) if self._photo_field else None
+        if preferred is None and self._photo_field in names:
+            preferred = self._photo_field
         self._preferred_photo_source = preferred
-        self._pick_photo_source(suggest_photo_source(preview, self._photo_folder, preferred))
+        self._pick_photo_source(suggest_photo_source(
+            preview, self._photo_folder, preferred, [source for _, source in self._other_photos(preferred)]))
         self._set_photo_visible(self._photo_field is not None)
 
         has_people = self.store is not None and self.store.count() > 0
@@ -1061,6 +1115,33 @@ class ImportWizard(Dialog):
         self.key_combo.blockSignals(False)
         self._sample_index = 0
         self._on_mapping_changed()
+
+    def _sync_photo_tag(self) -> None:
+        while self.photo_tag_holder.count():
+            child = self.photo_tag_holder.takeAt(0)
+            if child.widget() is not None:
+                child.widget().deleteLater()
+        self.photo_tag_holder.addWidget(_FieldTag(self._photo_field or DEFAULT_PHOTO_FIELD))
+
+    def _adopt_picture_column(self) -> None:
+        """카드에 사진 칸이 아직 없는데 파일에 그림 열이 둘 이상이면(앞면, 뒷면) 열 이름을 그대로 쓴다."""
+        if self.preview is None or self._photo_field != DEFAULT_PHOTO_FIELD \
+                or any(f.name == DEFAULT_PHOTO_FIELD for f in self._fields):
+            return
+        pictures = picture_columns(self.preview, self._photo_folder)
+        if len(pictures) >= 2:
+            self._photo_field = self._preferred_photo_source = pictures[0]
+            self._sync_photo_tag()
+
+    def _other_photos(self, main_source: str | None) -> list[tuple[str, str]]:
+        """첫 사진 칸 말고 다른 사진 칸과 그 칸이 쓸 파일의 열."""
+        mapping = self.mapping()
+        found = [(f.name, mapping[f.name]) for f in self._fields
+                 if f.is_photo and f.name != self._photo_field and mapping.get(f.name)]
+        taken = {source for source in mapping.values() if source} | {main_source}
+        if self.preview is not None:
+            found += [(name, name) for name in picture_columns(self.preview, self._photo_folder) if name not in taken]
+        return found
 
     def _set_photo_visible(self, visible: bool) -> None:
         if visible and self._photo_field is None:
@@ -1091,8 +1172,10 @@ class ImportWizard(Dialog):
         self.photo_card.setVisible(True)
         self.photo_link.setVisible(False)
         if self.preview is not None and not self._photo_source_touched:
+            self._adopt_picture_column()
+            preferred = getattr(self, "_preferred_photo_source", None)
             self._pick_photo_source(suggest_photo_source(
-                self.preview, self._photo_folder, getattr(self, "_preferred_photo_source", None)))
+                self.preview, self._photo_folder, preferred, [source for _, source in self._other_photos(preferred)]))
         self._sync_photo()
         self._schedule_sample()
 
@@ -1107,6 +1190,18 @@ class ImportWizard(Dialog):
         return found, len(missing)
 
     def _sync_photo(self) -> None:
+        self._sync_main_photo()
+        if self.preview is None or not self._photo_folder:
+            return
+        for name, source in self._other_photos(self.photo_source()):
+            found, missing = count_photos(self.preview, source, self._photo_folder)
+            note = (f"{people(len(missing))}은 사진을 못 찾았습니다{self._who(missing)}." if missing
+                    else f"{people(found)} 모두 사진이 있습니다.")
+            self.photo_status.setText(f"{self.photo_status.text()}\n'{name}' 칸: {note}")
+            if missing:
+                self.photo_card.set_warn(True)
+
+    def _sync_main_photo(self) -> None:
         preview = self.preview
         if preview is None:
             return
@@ -1189,6 +1284,7 @@ class ImportWizard(Dialog):
             hint.style().unpolish(hint)
             hint.style().polish(hint)
         self.match_banner.setVisible(False)
+        self._sync_photo()
         self._sync_match_summary()
         self._schedule_sample()
 
@@ -1208,6 +1304,7 @@ class ImportWizard(Dialog):
             photo_field=self._photo_field if use_photo else None,
             photo_source=self.photo_source_combo.currentData() if use_photo else None,
             photo_folder=self._photo_folder if use_photo else None,
+            other_photo_fields=[f.name for f in self._fields if f.is_photo and f.name != self._photo_field],
         )
 
     def _has_people(self) -> bool:
@@ -1286,7 +1383,23 @@ class ImportWizard(Dialog):
                 value = row[names.index(source)] if source in names else ""
             found = PhotoLocator(self._photo_folder).find(value) if self._photo_folder else None
             record[plan_field] = str(found) if found else ""
+            for name, source in self._other_photos(self.photo_source_combo.currentData()):
+                found = PhotoLocator(self._photo_folder).find(row[names.index(source)])
+                record[name] = str(found) if found else ""
         return record
+
+    def _sample_document(self):
+        """미리 보기에 쓸 카드. 카드가 비어 있으면 가져온 뒤 만들어질 모습을 보여 준다."""
+        editor = self._workspace.editor
+        if not is_blank_card(editor) or self.preview is None:
+            return editor.document
+        use_photo = self._photo_field and self._photo_folder
+        photos = {name for name, _ in self._other_photos(self.photo_source())} | {self._photo_field} if use_photo else set()
+        names = [c.name for c in self.preview.columns]
+        names += [name for name in photos if name not in names]
+        document = copy.deepcopy(editor.document)
+        place_columns(document, [(name, name in photos) for name in names])
+        return document
 
     def _render_sample(self) -> None:
         preview = self.preview
@@ -1296,14 +1409,20 @@ class ImportWizard(Dialog):
         self.sample_position.setText(f"{self._sample_index + 1} / {count}" if count else "")
         self.sample_prev.setEnabled(self._sample_index > 0)
         self.sample_next.setEnabled(self._sample_index < count - 1)
-        document = self._workspace.editor.document
-        side = document.active_side_keys()[0] if document.active_side_keys() else "front"
-        try:
-            image = render_card_image(document, side, self.sample_record(), index=self._sample_index,
-                                      width_px=round(640 * max(1.0, self.devicePixelRatioF())))
-        except Exception:
-            image = None
-        self.sample_card.set_image(image)
+        document = self._sample_document()
+        sides = document.active_side_keys() or ["front"]
+        two_sided = len(sides) > 1
+        self.sample_back_card.setVisible(two_sided)
+        for view, side, name in zip((self.sample_card, self.sample_back_card), sides, ("앞면", "뒷면")):
+            try:
+                image = render_card_image(document, side, self.sample_record(), index=self._sample_index,
+                                          width_px=round(640 * max(1.0, self.devicePixelRatioF())))
+            except Exception:
+                image = None
+            view.setFixedWidth(250 if two_sided else 320)
+            view.set_image(image)
+            view.setAccessibleName(name)
+            view.setToolTip(name if two_sided else "")
         if not design_fields(document):
             self.sample_hint.setText("카드에 이름이나 사진 칸을 놓으면 여기에 줄마다 다르게 나옵니다.")
         else:
@@ -1468,6 +1587,8 @@ class ImportWizard(Dialog):
     def _import_done(self, outcome: ImportOutcome) -> None:
         self.outcome = outcome
         result = outcome.result
+        if self.store is not None and result.inserted:
+            fill_blank_card(self._workspace.editor, self.store)
         if result.inserted:
             heading = f"{outcome.file_name}에서 {people(result.inserted)}을 가져왔습니다"
         else:
@@ -1565,6 +1686,10 @@ class ImportWizard(Dialog):
     def go_next(self) -> None:
         page = self.stack.currentIndex()
         if page == PAGE_FILE and self.preview is not None and self.preview.total_rows > 0 and not self._busy:
+            if self.offer_pairs and is_blank_card(self._workspace.editor) and pair_columns([c.name for c in self.preview.columns]):
+                self.pair_preview = self.preview
+                self.reject()
+                return
             self._show_page(PAGE_MATCH)
         elif page == PAGE_MATCH:
             self.start_import()

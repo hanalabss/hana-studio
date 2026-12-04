@@ -88,6 +88,7 @@ class DesignPage(BasePage):
 
     last_message = ""
     navigateRequested = Signal(str)
+    pairRequested = Signal()
     documentStateChanged = Signal(str, object)   # 이름, 저장 상태(True/False/None)
     undoStateChanged = Signal(bool, bool)
 
@@ -109,6 +110,7 @@ class DesignPage(BasePage):
         self.start_panel.startRequested.connect(self.start_with_template)
         self.start_panel.openRequested.connect(lambda: self.open_design())
         self.start_panel.imageRequested.connect(lambda: self.start_from_image())
+        self.start_panel.pairRequested.connect(self.pairRequested)
         self.start_panel.openPathRequested.connect(lambda path: self.open_design(path))
         self.refresh_recents()
         self._stack.addWidget(self.start_panel)
@@ -508,7 +510,7 @@ class DesignPage(BasePage):
         self.refresh_recents()
         self._sync_view()
 
-    def _confirm_replace(self) -> bool:
+    def confirm_replace(self) -> bool:
         return not self._started or self.can_close()
 
     def start_with_template(self, template_key: str) -> None:
@@ -526,14 +528,14 @@ class DesignPage(BasePage):
 
     def new_design(self) -> bool:
         """지금 디자인을 닫고 시작 화면으로 돌아간다."""
-        if not self._confirm_replace():
+        if not self.confirm_replace():
             return False
         self.controller.new_document()
         self.show_start()
         return True
 
     def open_design(self, path: str | None = None) -> bool:
-        if not self._confirm_replace():
+        if not self.confirm_replace():
             return False
         path = path or self.dialogs.open_design(self)
         if not path:
@@ -570,7 +572,7 @@ class DesignPage(BasePage):
 
     def start_from_image(self, path: str | None = None) -> bool:
         """완성된 그림 한 장을 카드 전체에 깐 디자인으로 시작한다."""
-        if not self._confirm_replace():
+        if not self.confirm_replace():
             return False
         path = path or self.dialogs.open_image(self, "카드로 쓸 그림 고르기")
         if not path:
@@ -583,6 +585,11 @@ class DesignPage(BasePage):
         self.controller.set_document(document, None, owns_workdir=True)
         self._begin()
         return True
+
+    def start_with_document(self, document) -> None:
+        """프로그램이 만든 새 디자인으로 시작한다. 바꿔도 되는지는 confirm_replace로 먼저 묻는다."""
+        self.controller.set_document(document, None, owns_workdir=True)
+        self._begin()
 
     def save(self) -> bool:
         if not self.controller.path:

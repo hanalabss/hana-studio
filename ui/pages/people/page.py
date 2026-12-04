@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Iterable
 
-from PySide6.QtCore import QEvent, QModelIndex, QPoint, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -55,8 +55,11 @@ from .dialogs import (
     person_name,
     pick_photo_file,
 )
+from .autocard import fill_blank_card
+from .cards import CardsView
 from .empty import EmptyView
-from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, design_fields
+from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, count_pictures, design_fields
+from .pairing import fill_store
 from .model import HIDDEN_OPTION, KIND_FIELD, KIND_STATUS, IdsFilter, PeopleTableModel, PhotoIndex, SpecRole
 from .preview import Issue, PreviewPanel
 from .sample import offer_sample
@@ -71,7 +74,10 @@ DEFAULT_COLUMNS = ("이름", "부서")
 class PeoplePage(BasePage):
     """workspace의 명단을 보여 주고 고친다. 보는 조건과 체크한 사람은 workspace에 그대로 알린다."""
 
-    def __init__(self, workspace, parent: QWidget | None = None, settings=None):
+    pairRequested = Signal(object)      # 앞뒤 그림 짝짓기. 가져온 엑셀(ImportPreview)
+
+    def __init__(self, workspace, parent: QWidget | None = None, settings=None, card_view: bool = False):
+        """card_view: 표보다 카드 그림을 먼저 보여 주고, 엑셀을 묻지 않고 바로 연다."""
         super().__init__("목록", parent)
         self.workspace = workspace
         self._settings = settings
@@ -87,19 +93,31 @@ class PeoplePage(BasePage):
         self._select_all_banner = False
         self._toast: Toast | None = None
         self.wizard: ImportWizard | None = None
+        self._easy = self._card_view = card_view
+        self._picture_folder = ""                      # '그림 폴더 지정'에서 고른 곳
         self.setAcceptDrops(True)
 
         self._stack = QStackedLayout(self)
         self._stack.setContentsMargins(0, 0, 0, 0)
         self.empty_view = EmptyView(self)
-        self.empty_view.importRequested.connect(lambda: self.start_import())
+        self.empty_view.importRequested.connect(lambda: self.open_excel() if self._easy else self.start_import())
+        self.empty_view.folderRequested.connect(lambda: self.choose_picture_folder())
         self.empty_view.manualRequested.connect(lambda: self.start_manual())
         self.empty_view.sampleRequested.connect(lambda: self.get_sample())
-        self.empty_view.openRequested.connect(self.open_list)
+        self.empty_view.openRequested.connect(self._open_recent)
         self._stack.addWidget(self.empty_view)
         self._main = QWidget(self)
         self._stack.addWidget(self._main)
         self._build_main()
+        self.cards = CardsView(workspace, self.model, self)
+        self.cards.openRequested.connect(lambda: self.open_excel())
+        self.cards.folderRequested.connect(lambda: self.choose_picture_folder())
+        self.cards.tableRequested.connect(lambda: self.set_card_view(False))
+        self.cards.pictureRequested.connect(self._change_picture)
+        self._stack.addWidget(self.cards)
+        if self._easy:
+            self.empty_view.import_button.setText("엑셀 열기")
+            self.empty_view.folder_button.show()
 
         self._search_timer = QTimer(self)
         self._search_timer.setSingleShot(True)
@@ -143,6 +161,10 @@ class PeoplePage(BasePage):
         self.add_button.clicked.connect(lambda: self.add_person())
         self.more_button = SecondaryButton("더 보기", icon="chevron-down")
         self.more_button.clicked.connect(self._show_more_menu)
+        self.cards_button = QuietButton("카드로 보기", accent=True)
+        self.cards_button.clicked.connect(lambda: self.set_card_view(True))
+        self.cards_button.setVisible(self._easy)
+        head.addWidget(self.cards_button)
         for button in (self.import_button, self.add_button, self.more_button):
             head.addWidget(button)
         left.addLayout(head)
@@ -225,10 +247,78 @@ class PeoplePage(BasePage):
         self.preview.faceFitAllRequested.connect(self.fit_faces_for_all)
         outer.addWidget(self.preview)
 
+    # ================================================================ 카드로 보기
+    def set_card_view(self, on: bool) -> None:
+        """카드 그림으로 볼지, 표로 볼지."""
+        if on:
+            self.commit_pending_delete()
+            self.clear_filters()
+        self._card_view = on
+        self._show_view()
+
+    def _show_view(self) -> None:
+        view = self.empty_view if self.store is None else self.cards if self._card_view else self._main
+        self._stack.setCurrentWidget(view)
+        self._refresh_cards()
+
+    def _refresh_cards(self) -> None:
+        if self._stack.currentWidget() is self.cards:
+            self.cards.refresh()
+        folders = [str(c.options.get("folder") or "") for c in self.store.columns() if c.type == "photo"] \
+            if self.store is not None else []
+        folder = next(filter(None, folders), self._picture_folder)
+        name = Path(folder).name
+        for button in (self.empty_view.folder_button, self.cards.folder_button):
+            button.setText(f"그림 폴더: {name if len(name) <= 16 else name[:15] + '…'}" if name else "그림 폴더 지정")
+            button.setToolTip(folder)
+
+    def open_excel(self, path: str | os.PathLike | None = None, folder: str | os.PathLike | None = None) -> bool:
+        """엑셀을 골라 묻지 않고 바로 연다."""
+        path = path or QFileDialog.getOpenFileName(self, "엑셀 열기", "", FILE_FILTER)[0]
+        if not path:
+            return False
+        error = ""
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            self.quick_import(path, folder or self._picture_folder or None)
+        except (DataError, OSError) as exc:
+            error = str(exc)
+        finally:
+            QApplication.restoreOverrideCursor()
+        if error:
+            self.toast(f"엑셀을 열지 못했습니다. {error}", "error")
+            return False
+        self.set_card_view(True)
+        return True
+
+    def choose_picture_folder(self, folder: str | os.PathLike | None = None) -> None:
+        folder = folder or QFileDialog.getExistingDirectory(self, "그림이 들어 있는 폴더 고르기", self._picture_folder)
+        if not folder:
+            return
+        self._picture_folder = str(folder)
+        photos = [c.name for c in self.store.columns() if c.type == "photo"] if self.store is not None else []
+        for name in photos:
+            set_photo_folder(self.store, name, self._picture_folder)
+        if photos:
+            self.workspace.notify_columns_changed()
+            self.workspace.notify_records_changed()
+        self._refresh_cards()
+
+    def _change_picture(self, record_id: int, column: str) -> None:
+        path = pick_photo_file(self)
+        if path:
+            self.store.update(record_id, {column: path})
+            self.workspace.notify_records_changed()
+
+    def _open_recent(self, path: str) -> None:
+        if self.open_list(path) and self._easy:
+            self.model.replace_checked(self.store.ids())
+
     # ================================================================ 틀과의 약속
     def on_enter(self) -> None:
         self._refresh_design()
         self._refresh_empty_view()
+        self._refresh_cards()
 
     def on_leave(self) -> None:
         self.commit_pending_delete()
@@ -298,8 +388,23 @@ class PeoplePage(BasePage):
             self.toast(str(exc), "error")
             return False
         self.commit_pending_delete()
+        fill_blank_card(self.workspace.editor, store)
         self.workspace.set_store(store)
         return True
+
+    def use_pairs(self, pairs) -> None:
+        """앞뒤 그림 짝으로 새 목록을 만들고 모두 고른다. 못 만들면 DataError나 OSError."""
+        store = self._create_store("앞뒤 그림")
+        try:
+            fill_store(store, pairs)
+        except Exception:
+            store.close()
+            Path(store.path).unlink(missing_ok=True)
+            raise
+        self.commit_pending_delete()
+        self.workspace.set_store(store)
+        self.model.replace_checked(store.ids())
+        self._on_all_toggled(True)
 
     def close_list(self) -> None:
         self.commit_pending_delete()
@@ -331,7 +436,9 @@ class PeoplePage(BasePage):
         """
         sample, wants_try = offer_sample(self, self.workspace.editor.document,
                                          lambda message: self.toast(message, "error"), folder, ask)
-        if sample is not None and wants_try:
+        if sample is not None and wants_try and self._easy:
+            self.open_excel(sample.workbook_path, sample.photo_dir)
+        elif sample is not None and wants_try:
             self.try_sample(sample, run)
         return sample
 
@@ -359,8 +466,31 @@ class PeoplePage(BasePage):
         if photo_folder:
             wizard.set_photo_folder(photo_folder)
         if run:
+            wizard.offer_pairs = True
             wizard.exec()
+            if wizard.pair_preview is not None:
+                self.pairRequested.emit(wizard.pair_preview)
         return wizard
+
+    def quick_import(self, path: str | os.PathLike, folder: str | os.PathLike | None = None) -> None:
+        """묻지 않고 새 목록으로 가져온다. 그림은 고른 폴더와 파일 옆 폴더 가운데 더 많이 맞는 곳에서 찾는다."""
+        self.commit_pending_delete()
+        wizard = ImportWizard(self.workspace, self._create_store, self, threaded=False)
+        wizard.store = None
+        try:
+            wizard.load_file(path)
+            if wizard.preview is None or not wizard.preview.total_rows:
+                raise DataError(wizard.error or "파일에 내용이 없습니다. 첫 줄에 제목을, 그 아래에 카드를 적어 주세요.")
+            folders = [Path(f) for f in (folder, Path(path).parent) if f]
+            hits = [count_pictures(wizard.preview, f) for f in folders]
+            if folder or max(hits):
+                wizard.set_photo_folder(folders[hits.index(max(hits))])
+            wizard.start_import()
+            if wizard.outcome is None:
+                raise DataError(wizard.error or "목록을 가져오지 못했습니다.")
+            self._after_import(wizard)
+        finally:
+            wizard.deleteLater()
 
     def _after_import(self, wizard: ImportWizard) -> None:
         self.model.set_frozen(False)
@@ -396,7 +526,7 @@ class PeoplePage(BasePage):
         self.photos.configure(store, columns_used(self.workspace.editor.document))
         self.table.thumbs.forget()
         self.model.set_store(store)
-        self._stack.setCurrentWidget(self._main if store is not None else self.empty_view)
+        self._show_view()
         if store is not None and store.path != ":memory:":
             storage.remember_list(store.path, self._settings)
         self._refresh_empty_view()
@@ -419,6 +549,7 @@ class PeoplePage(BasePage):
         self.model.rebuild_columns()
         self._apply_view(keep=current)
         self._sync_all()
+        self._refresh_cards()
 
     def _on_records_changed(self) -> None:
         if self.store is None or self._just_opened() or self._own_change:
@@ -430,6 +561,7 @@ class PeoplePage(BasePage):
             self.model.replace_checked(checked.intersection(self.store.ids()))
         self._apply_view(keep=current)
         self._sync_all()
+        self._refresh_cards()
 
     def _on_workspace_current(self, record: dict | None) -> None:
         if self._syncing_current or record is None or self.store is None:
@@ -577,6 +709,7 @@ class PeoplePage(BasePage):
         if not ids:
             self.toast("그 줄들은 지금 열려 있는 목록에 없습니다.", "warn")
             return False
+        self.set_card_view(False)
         self._chip, self._condition, self._search = CHIP_ALL, None, ""
         for name, chip in self.chips.items():
             chip.setChecked(name == CHIP_ALL)
@@ -930,6 +1063,7 @@ class PeoplePage(BasePage):
 
     def reveal(self, record_id: int, done_text: str = "") -> None:
         """그 사람 줄로 간다. 지금 조건에 안 맞아 안 보이면 알려 준다."""
+        self.set_card_view(False)
         row = self.model.row_of(record_id)
         if row >= 0:
             self.table.go_to_row(row)
@@ -1484,7 +1618,7 @@ class PeoplePage(BasePage):
         path = self._dropped_file(event)
         if path:
             event.acceptProposedAction()
-            QTimer.singleShot(0, lambda: self.start_import(path))
+            QTimer.singleShot(0, lambda: self.open_excel(path) if self._easy else self.start_import(path))
 
     def hideEvent(self, event) -> None:
         # 창을 닫을 때도 "지웠습니다"라고 한 것은 정말 지워 둔다.
