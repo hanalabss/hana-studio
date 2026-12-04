@@ -409,3 +409,102 @@ def test_blank_design_imports_every_column(qapp, tmp_path, cp949_csv):
     wizard.accept()
     assert ws.store.column_names() == HEADERS
     ws.close()
+
+
+# ---------------------------------------------------------------- 앞면·뒷면 그림을 목록에서 짝짓기
+COLORS = {"aaa": (255, 0, 0), "bbbb": (0, 255, 0), "ddfewf": (0, 0, 255), "q12": (255, 255, 0)}
+
+
+@pytest.fixture
+def pair_csv(tmp_path):
+    """파일 이름에 아무 규칙이 없고, 한 줄에 앞면과 뒷면 파일 이름을 적은 목록(확장자 없음)."""
+    for name, color in COLORS.items():
+        write_png(tmp_path / "그림" / f"{name}.png", color=color)
+    path = tmp_path / "짝.csv"
+    path.write_text("이름,앞면,뒷면\n첫째,aaa,bbbb\n둘째,ddfewf,q12\n", encoding="utf-8-sig")
+    return path
+
+
+def two_sided(*columns):
+    from design import presets
+    from design.binding import ColumnSource
+    from design.model import ImageItem
+
+    document = presets.new_document(presets.CR80, dual_side=True)
+    for side, column in zip(("front", "back"), columns):
+        document.side(side).add_item(
+            ImageItem(x=0, y=0, w=85.6, h=53.98, fit="stretch", source=ColumnSource(column=column)))
+    return document
+
+
+def printed_colors(document, store):
+    from PIL import Image
+
+    from services.render_job import RenderJob
+
+    job = RenderJob.for_records(document, store, store.ids())
+    cards = []
+    for index in range(job.total):
+        card = job.render(index)
+        sides = []
+        for side in (card.front, card.back):
+            with Image.open(side.color_path) as image:
+                sides.append(image.convert("RGB").getpixel((image.width // 2, image.height // 2)))
+        cards.append(tuple(sides))
+    job.close()
+    return cards
+
+
+PAIRS = [(COLORS["aaa"], COLORS["bbbb"]), (COLORS["ddfewf"], COLORS["q12"])]
+
+
+@pytest.mark.parametrize("design_first", [False, True])
+def test_front_and_back_pictures_are_paired_by_the_list(qapp, tmp_path, pair_csv, design_first):
+    from ui.pages.workspace import Workspace
+
+    ws = Workspace()
+    document = two_sided("앞면", "뒷면")
+    if design_first:
+        ws.editor.set_document(document)
+    page = PeoplePage(ws)
+    wizard = open_wizard(page, pair_csv)
+    wizard.go_next()
+    wizard.set_photo_folder(tmp_path / "그림")
+    assert wizard.photo_source() == "앞면"
+    assert "'뒷면' 칸: 2줄 모두 사진이 있습니다." in wizard.photo_status.text()
+    wizard.start_import()
+    wizard.wait_idle()
+    wizard.accept()
+    store = ws.store
+    assert sorted(store.column_names()) == ["뒷면", "앞면", "이름"]
+    assert {store.column(name).type for name in ("앞면", "뒷면")} == {"photo"}
+    assert printed_colors(document, store) == PAIRS
+    ws.close()
+
+
+def test_a_missing_front_file_does_not_put_the_back_picture_on_the_front(qapp, tmp_path, pair_csv):
+    from ui.pages.workspace import Workspace
+
+    (tmp_path / "그림" / "aaa.png").unlink()
+    ws = Workspace()
+    ws.editor.set_document(two_sided("앞면", "뒷면"))
+    wizard = open_wizard(PeoplePage(ws), pair_csv)
+    wizard.go_next()
+    wizard.set_photo_folder(tmp_path / "그림")
+    assert wizard.photo_source() == "앞면" and wizard.photo_counts() == (1, 1)
+    wizard.reject()
+    ws.close()
+
+
+def test_a_back_folder_chosen_by_hand_is_kept(tmp_path, pair_csv):
+    from data.photos import set_photo_folder
+
+    store = DataStore(":memory:")
+    store.add_column("앞면", "photo")
+    store.add_column("뒷면", "photo")
+    set_photo_folder(store, "뒷면", "D:/뒷면만")
+    run_import(store, ImportPlan(preview_file(pair_csv), {"뒷면": "뒷면"}, photo_field="앞면", photo_source="앞면",
+                                 photo_folder=str(tmp_path / "그림"), other_photo_fields=["뒷면"]))
+    assert store.column("앞면").options["folder"] == str(tmp_path / "그림")
+    assert store.column("뒷면").options["folder"] == "D:/뒷면만"
+    store.close()
