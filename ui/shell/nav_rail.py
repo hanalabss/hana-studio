@@ -107,6 +107,9 @@ class NavRail(QFrame):
             self._divider.setVisible(True)
         return button
 
+    def move_first(self, page_id: str) -> None:
+        self._main.insertWidget(0, self._buttons[page_id])
+
     def button(self, page_id: str) -> RailButton:
         return self._buttons[page_id]
 

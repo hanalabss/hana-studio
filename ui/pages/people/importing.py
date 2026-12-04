@@ -223,12 +223,19 @@ def auto_photo_names(preview: ImportPreview, folder: str | os.PathLike | None) -
     return _auto_cache["names"]
 
 
+def count_pictures(preview: ImportPreview, folder: str | os.PathLike) -> int:
+    """앞쪽 줄에 적힌 값 가운데 폴더에 같은 이름의 그림이 있는 개수."""
+    locator = PhotoLocator(folder)
+    return sum(locator.find(value) is not None for row in preview.rows[:300] for value in row)
+
+
 def picture_columns(preview: ImportPreview, folder: str | os.PathLike | None) -> list[str]:
     """그림 파일 이름이 적힌 열들(예: 앞면, 뒷면). 확장자 없이 적었으면 폴더에 정말 있는 이름인지 본다."""
     found = []
+    pair = pair_columns([c.name for c in preview.columns]) or ()      # 앞면·뒷면은 파일을 못 찾아도 그림이다
     locator = PhotoLocator(folder) if folder else None
     for index, column in enumerate(preview.columns):
-        if column.type == "photo":
+        if column.type == "photo" or column.name in pair:
             found.append(column.name)
             continue
         if locator is None or not any(word in _name_key(column.name) for word in _PICTURE_WORDS):

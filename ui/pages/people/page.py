@@ -57,7 +57,7 @@ from .dialogs import (
 )
 from .autocard import fill_blank_card
 from .empty import EmptyView
-from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, design_fields
+from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, count_pictures, design_fields
 from .pairing import fill_store
 from .model import HIDDEN_OPTION, KIND_FIELD, KIND_STATUS, IdsFilter, PeopleTableModel, PhotoIndex, SpecRole
 from .preview import Issue, PreviewPanel
@@ -383,6 +383,26 @@ class PeoplePage(BasePage):
             if wizard.pair_preview is not None:
                 self.pairRequested.emit(wizard.pair_preview)
         return wizard
+
+    def quick_import(self, path: str | os.PathLike, folder: str | os.PathLike | None = None) -> None:
+        """묻지 않고 새 목록으로 가져온다. 그림은 고른 폴더와 파일 옆 폴더 가운데 더 많이 맞는 곳에서 찾는다."""
+        self.commit_pending_delete()
+        wizard = ImportWizard(self.workspace, self._create_store, self, threaded=False)
+        wizard.store = None
+        try:
+            wizard.load_file(path)
+            if wizard.preview is None or not wizard.preview.total_rows:
+                raise DataError(wizard.error or "파일에 내용이 없습니다. 첫 줄에 제목을, 그 아래에 카드를 적어 주세요.")
+            folders = [Path(f) for f in (folder, Path(path).parent) if f]
+            hits = [count_pictures(wizard.preview, f) for f in folders]
+            if folder or max(hits):
+                wizard.set_photo_folder(folders[hits.index(max(hits))])
+            wizard.start_import()
+            if wizard.outcome is None:
+                raise DataError(wizard.error or "목록을 가져오지 못했습니다.")
+            self._after_import(wizard)
+        finally:
+            wizard.deleteLater()
 
     def _after_import(self, wizard: ImportWizard) -> None:
         self.model.set_frozen(False)

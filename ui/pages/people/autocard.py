@@ -8,7 +8,7 @@ from data.store import DataStore
 from design.binding import ColumnSource
 from design.model import Document, ImageItem, TextItem
 
-from .pairing import AUTO_CARD, BACK, FRONT
+from .pairing import AUTO_CARD, pair_columns
 
 _NAME_WORDS = ("이름", "성명", "name")
 MAX_LINES = 3
@@ -33,9 +33,10 @@ def place_columns(document: Document, columns: Iterable[tuple[str, bool]]) -> No
     setattr(document, AUTO_CARD, True)
     photos = [name for name, is_photo in columns if is_photo]
     texts = [name for name, is_photo in columns if not is_photo]
-    if FRONT in photos and BACK in photos:
+    pair = pair_columns(photos)
+    if pair:
         document.dual_side = True
-        for key, name in (("front", FRONT), ("back", BACK)):
+        for key, name in zip(("front", "back"), pair):
             width, height = document.side_size_mm(key)
             document.ensure_side(key).add_item(ImageItem(
                 name=f"{name} 그림", x=0.0, y=0.0, w=width, h=height, fit="fill", source=ColumnSource(column=name)))
