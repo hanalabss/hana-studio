@@ -277,7 +277,6 @@ def main():
                     app.processEvents()
                     from ui.app import build_main_window
                     state['main_window'] = build_main_window(is_admin=state['is_admin'])
-                    state['main_window'].navigate("easy")      # 처음에는 한 화면짜리 쉬운 인쇄를 보여 준다
                     print(f"[INIT] 메인 화면 생성 (Admin: {state['is_admin']})")
 
                 elif step in (6, 7):

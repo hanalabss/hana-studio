@@ -42,14 +42,13 @@ def _watch_print_stops(shell, services, prefs):
 def build_main_window(is_admin: bool = False, *, services=None, start_services: bool = True):
     """메인 창(AppShell)을 만들어 돌려준다. QApplication과 테마 적용은 호출하는 쪽에서 먼저 한다."""
     from ui.pages.design import DesignPage
-    from ui.pages.easy import PAGE_EASY, EasyPage
     from ui.pages.history import HistoryPage
     from data.errors import DataError
     from design.storage import StorageError
     from ui.pages.people import PeoplePage
     from ui.pages.people.pairing import PairDialog, pair_document
     from ui.pages.printer import PrinterPage
-    from ui.pages.printing import STATE_READY, PrintPage
+    from ui.pages.printing import PrintPage
     from ui.pages.services import AppServices
     from ui.pages.settings import Prefs, SettingsPage
     from ui.pages.workspace import Workspace
@@ -74,7 +73,7 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
         return services.printers.capabilities() if services.printers.current() is not None else None
 
     design = DesignPage(workspace, capabilities=printer_capabilities)
-    people = PeoplePage(workspace)
+    people = PeoplePage(workspace, card_view=True)
     printing = PrintPage(workspace, services)
     history = HistoryPage(workspace, services)
 
@@ -115,26 +114,6 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
     shell.register_page(PAGE_HISTORY, history, "기록", "history")
     shell.register_page(PAGE_PRINTER, PrinterPage(services), "프린터", "printer")
     shell.register_page(PAGE_SETTINGS, SettingsPage(services=services, is_admin=is_admin), "설정", "settings")
-
-    easy = EasyPage(workspace, people, printing)
-    shell.register_page(PAGE_EASY, easy, "쉬운 인쇄", "bolt", shortcut="")
-    shell.nav.move_first(PAGE_EASY)
-
-    def simplify(page_id: str) -> None:
-        """쉬운 인쇄와 거기서 시작한 인쇄를 보는 동안에는 메뉴와 순서 안내를 치운다."""
-        simple = page_id == PAGE_EASY or (page_id == PAGE_PRINT and easy.printing_here)
-        shell.nav.setVisible(not simple)
-        shell.top_bar.undo_button.setVisible(not simple)
-        shell.top_bar.redo_button.setVisible(not simple)
-        if simple:
-            shell.guide.setVisible(False)
-
-    def back_to_easy(state: str) -> None:
-        if state == STATE_READY and easy.printing_here:
-            shell.navigate(PAGE_EASY)
-
-    shell.pageChanged.connect(simplify)
-    printing.stateChanged.connect(back_to_easy)
 
     shell.workspace = workspace
     shell.services = services

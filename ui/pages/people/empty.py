@@ -7,7 +7,7 @@ from PySide6.QtGui import QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from ui.theme import SPACE
-from ui.widgets import IconWidget, PrimaryButton, QuietButton, label, paint_icon, theme_color
+from ui.widgets import IconWidget, PrimaryButton, QuietButton, SecondaryButton, label, paint_icon, theme_color
 
 from .inputs import Rethemed
 from .storage import RecentList
@@ -103,6 +103,7 @@ class _DropZone(Rethemed, QFrame):
 
 class EmptyView(QWidget):
     importRequested = Signal()
+    folderRequested = Signal()
     manualRequested = Signal()
     sampleRequested = Signal()
     openRequested = Signal(str)
@@ -150,7 +151,16 @@ class EmptyView(QWidget):
         self.import_button = PrimaryButton("파일 가져오기", "lg", icon="import")
         self.import_button.setMinimumWidth(220)
         self.import_button.clicked.connect(self.importRequested)
-        zone.addWidget(self.import_button, 0, Qt.AlignHCenter)
+        self.folder_button = SecondaryButton("그림 폴더 지정", "lg", icon="folder")
+        self.folder_button.clicked.connect(self.folderRequested)
+        self.folder_button.hide()
+        buttons = QHBoxLayout()
+        buttons.setSpacing(SPACE["md"])
+        buttons.addStretch(1)
+        buttons.addWidget(self.import_button)
+        buttons.addWidget(self.folder_button)
+        buttons.addStretch(1)
+        zone.addLayout(buttons)
         zone.addSpacing(SPACE["md"])
         drop_hint = label("파일을 이 화면에 끌어다 놓아도 됩니다.", "hint")
         drop_hint.setAlignment(Qt.AlignHCenter)
