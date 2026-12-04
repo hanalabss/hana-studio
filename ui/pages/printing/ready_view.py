@@ -92,7 +92,7 @@ class _Stat(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
         self.caption = label(caption, "caption", wrap=True)
-        self.number = QLabel("0명")
+        self.number = QLabel("0장")
         self.number.setObjectName("StatNumber")
         layout.addWidget(self.caption)
         layout.addWidget(self.number)
@@ -141,7 +141,7 @@ class ReadyView(QWidget):
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(SPACE["xl"], SPACE["xl"], SPACE["lg"], SPACE["lg"])
         layout.setSpacing(SPACE["sm"])
-        layout.addWidget(label("누구 카드를 뽑을까요", "title"))
+        layout.addWidget(label("어떤 카드를 뽑을까요", "title"))
         layout.addSpacing(SPACE["xs"])
 
         self._group = QButtonGroup(self)
@@ -157,8 +157,8 @@ class ReadyView(QWidget):
             if mode == MODE_RANGES:
                 self.range_edit = QLineEdit()
                 self.range_edit.setPlaceholderText("예: 1,3,5-9")
-                self.range_edit.setAccessibleName("뽑을 사람 번호")
-                self.range_edit.setToolTip("명단 화면에 보이는 순서의 번호입니다. 쉼표와 줄표로 적습니다.")
+                self.range_edit.setAccessibleName("뽑을 카드 번호")
+                self.range_edit.setToolTip("목록 화면에 보이는 순서의 번호입니다. 쉼표와 줄표로 적습니다.")
                 self.range_edit.setFixedHeight(40)
                 self.range_edit.textChanged.connect(self.rangeEdited)
                 self.range_hint = label("", "hint", wrap=True)
@@ -188,8 +188,8 @@ class ReadyView(QWidget):
         stats_layout = QHBoxLayout(stats)
         stats_layout.setContentsMargins(SPACE["md"], SPACE["md"], SPACE["md"], SPACE["md"])
         stats_layout.setSpacing(SPACE["md"])
-        self.stat_targets = _Stat("뽑을 사람")
-        self.stat_printed = _Stat("이미 뽑은 사람")
+        self.stat_targets = _Stat("뽑을 카드")
+        self.stat_printed = _Stat("이미 뽑은 카드")
         self.stat_photo = _Stat("사진 없음")
         for stat in (self.stat_targets, self.stat_printed, self.stat_photo):
             stats_layout.addWidget(stat, 1)
@@ -204,7 +204,7 @@ class ReadyView(QWidget):
         self.up_button = IconButton("chevron-up", "위로 올리기", size="sm")
         self.down_button = IconButton("chevron-down", "아래로 내리기", size="sm")
         self.remove_button = QuietButton("빼기", "sm", icon="close")
-        self.remove_button.setToolTip("고른 사람을 이번 인쇄에서 뺍니다 (Delete)")
+        self.remove_button.setToolTip("고른 카드를 이번 인쇄에서 뺍니다 (Delete)")
         self.up_button.clicked.connect(lambda: self._move_selected(-1))
         self.down_button.clicked.connect(lambda: self._move_selected(1))
         self.remove_button.clicked.connect(self._remove_selected)
@@ -222,7 +222,7 @@ class ReadyView(QWidget):
         self.people.setDefaultDropAction(Qt.MoveAction)
         self.people.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.people.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.people.setAccessibleName("이번에 뽑을 사람들")
+        self.people.setAccessibleName("이번에 뽑을 카드")
         self.people.model().rowsMoved.connect(self._on_rows_moved)
         self.people.currentRowChanged.connect(self._on_current_row)
         self.people.itemSelectionChanged.connect(self._sync_tools)
@@ -277,8 +277,8 @@ class ReadyView(QWidget):
         layout.addWidget(self.preview)
         nav = QHBoxLayout()
         nav.setSpacing(SPACE["md"])
-        self.prev_button = IconButton("chevron-left", "이전 사람", variant="secondary")
-        self.next_button = IconButton("chevron-right", "다음 사람", variant="secondary")
+        self.prev_button = IconButton("chevron-left", "이전 카드", variant="secondary")
+        self.next_button = IconButton("chevron-right", "다음 카드", variant="secondary")
         self.position_label = label("", "strong")
         self.position_label.setMinimumWidth(96)
         self.position_label.setAlignment(Qt.AlignCenter)
@@ -433,17 +433,17 @@ class ReadyView(QWidget):
             buttons[mode].setText(text)
             buttons[mode].setEnabled(enabled)
 
-        show(MODE_PICKED, bool(counts.picked), f"기록에서 고른 {counts.picked or 0:,}명")
-        show(MODE_CHECKED, has_list, f"선택한 {counts.checked or 0:,}명" if counts.checked
-             else "선택한 사람 (명단에서 체크하면 됩니다)", bool(counts.checked))
-        show(MODE_UNPRINTED, has_list, f"아직 안 뽑은 {counts.unprinted or 0:,}명 모두" if counts.unprinted
-             else "아직 안 뽑은 사람 (모두 뽑았습니다)", bool(counts.unprinted))
+        show(MODE_PICKED, bool(counts.picked), f"기록에서 고른 {counts.picked or 0:,}장")
+        show(MODE_CHECKED, has_list, f"선택한 {counts.checked or 0:,}장" if counts.checked
+             else "선택한 카드 (목록에서 체크하면 됩니다)", bool(counts.checked))
+        show(MODE_UNPRINTED, has_list, f"아직 안 뽑은 {counts.unprinted or 0:,}장 모두" if counts.unprinted
+             else "아직 안 뽑은 카드 (모두 뽑았습니다)", bool(counts.unprinted))
         name = f" ({counts.current_name})" if counts.current_name else ""
-        show(MODE_CURRENT, has_list, f"지금 보는 한 사람{name}" if counts.current
-             else "지금 보는 한 사람 (명단에서 누르면 됩니다)", bool(counts.current))
+        show(MODE_CURRENT, has_list, f"지금 보는 카드 한 장{name}" if counts.current
+             else "지금 보는 카드 한 장 (목록에서 누르면 됩니다)", bool(counts.current))
         show(MODE_RANGES, has_list, "번호로 고르기", bool(counts.visible))
-        show(MODE_ALL, has_list, f"명단에 보이는 {counts.visible or 0:,}명 모두", bool(counts.visible))
-        show(MODE_COPIES, counts.copies_available, f"명단 없이 같은 카드 {copies:,}장")
+        show(MODE_ALL, has_list, f"목록에 보이는 {counts.visible or 0:,}장 모두", bool(counts.visible))
+        show(MODE_COPIES, counts.copies_available, f"목록 없이 같은 카드 {copies:,}장")
         if int(self.copies_field.value()) != copies:
             self.copies_field.set_value(copies, emit=False)
         self._sync_mode_boxes()
@@ -461,7 +461,7 @@ class ReadyView(QWidget):
         set_prop(self.range_hint, "tone", "error" if message else "")
 
     def set_stats(self, targets: str, printed: str, printed_caption: str, photo: str,
-                  printed_tone: str = "", photo_tone: str = "", caption: str = "뽑을 사람") -> None:
+                  printed_tone: str = "", photo_tone: str = "", caption: str = "뽑을 카드") -> None:
         self.stat_targets.set(targets, caption)
         self.stat_printed.set(printed, printed_caption, printed_tone)
         self.stat_photo.set(photo, None, photo_tone)
@@ -484,8 +484,8 @@ class ReadyView(QWidget):
         self.people.setVisible(bool(rows))
         self.people_empty.setText(empty_text)
         self.people_empty.setVisible(not rows and bool(empty_text))
-        self.order_title.setText(f"뽑는 순서 ({len(rows):,}명)" if rows else "뽑는 순서")
-        self.excluded_note.setText(f"직접 뺀 사람 {excluded:,}명")
+        self.order_title.setText(f"뽑는 순서 ({len(rows):,}장)" if rows else "뽑는 순서")
+        self.excluded_note.setText(f"직접 뺀 카드 {excluded:,}장")
         self.excluded_row.setVisible(excluded > 0)
         if rows and 0 <= keep < len(rows):
             self.people.blockSignals(True)

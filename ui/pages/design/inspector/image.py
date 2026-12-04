@@ -47,7 +47,7 @@ REVIEW_TEXTS = {
     "wipeout": "주인공을 찾지 못했습니다. 로고·도장이면 '바탕색만 지우기'로 해 보세요.",
     "untouched": "지울 배경을 찾지 못했습니다. 바탕이 한 가지 색이면 '바탕색만 지우기'로 해 보세요.",
 }
-BOUND_HINT = "명단 사진은 여기서 배경을 지울 수 없습니다. 배경을 지운 PNG를 명단 사진으로 쓰세요."
+BOUND_HINT = "목록 사진은 여기서 배경을 지울 수 없습니다. 배경을 지운 PNG를 목록 사진으로 쓰세요."
 
 
 class PreviewLabel(QLabel):
@@ -99,7 +99,7 @@ class ImageSection(Section):
         if app is not None:
             app.aboutToQuit.connect(self._on_quit)
 
-        self.source_control = SegmentedControl([("file", "그림 파일"), ("column", "명단의 사진")], stretch=True)
+        self.source_control = SegmentedControl([("file", "그림 파일"), ("column", "목록의 사진")], stretch=True)
         self.source_control.currentChanged.connect(self.set_mode)
         self.replace_button = SecondaryButton("그림 바꾸기", icon="image")
         self.replace_button.clicked.connect(self.choose_image)
@@ -109,7 +109,7 @@ class ImageSection(Section):
         self.file_label = label("", "hint", wrap=True)
         self.file_box = self._box(hbox(self.replace_button, self.camera_button, None), self.file_label)
         self.column_combo = ColumnCombo()
-        self.column_combo.setAccessibleName("사진이 들어 있는 명단 항목")
+        self.column_combo.setAccessibleName("사진이 들어 있는 목록 항목")
         self.column_combo.activated.connect(lambda _i: self.set_column(self.column_combo.column()))
         self.column_hint = label("", "hint", wrap=True)
         self.column_box = self._box(self.column_combo, self.column_hint)
@@ -287,7 +287,7 @@ class ImageSection(Section):
         if bound:
             column = next(iter(sorted(item.source.columns())), "")
             self.column_combo.set_columns(self._photo_columns(), column, self.context.has_list())
-            self.column_hint.setText("" if self.context.has_list() else "명단을 넣으면 사람마다 그 사람의 사진으로 바뀝니다.")
+            self.column_hint.setText("" if self.context.has_list() else "목록을 넣으면 줄마다 그 줄의 사진으로 바뀝니다.")
             self.column_hint.setVisible(bool(self.column_hint.text()))
         else:
             self.replace_button.setText("그림 바꾸기" if has_file else "그림 고르기")

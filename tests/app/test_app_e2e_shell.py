@@ -19,7 +19,7 @@ def test_theme_switch_on_every_page_updates_canvas_palette(app_env, app_window, 
     window, app = app_window, app_env
     find_printers(app, window)
     pick_template(window, "employee")
-    click_footer(window, "다음: 명단 넣기")
+    click_footer(window, "다음: 목록 넣기")
     import_people(app, window, people_csv, photo_folder)
     manager = ThemeManager.instance()
     view = window.page("design").view
@@ -133,7 +133,7 @@ for round_number in range(5):
         window.navigate(page_id)
         app.processEvents()
     page = window.page("print")
-    # 이 명단에 없는 항목(사진, 부서 …)을 쓰는 칸은 지워 인쇄할 수 있게 한다.
+    # 이 목록에 없는 항목(사진, 부서 …)을 쓰는 칸은 지워 인쇄할 수 있게 한다.
     document = window.workspace.editor.document
     for _side, item in list(document.iter_items()):
         if item.source is not None and not item.source.columns() <= {{"이름", "사번"}}:

@@ -281,7 +281,7 @@ class Project:
     def open_store(self) -> DataStore:
         """명단을 연다. 닫는 것은 부른 쪽 책임이다."""
         if not self.data_path:
-            raise ProjectError("프로젝트에 명단 파일이 지정되어 있지 않습니다.")
+            raise ProjectError("프로젝트에 목록 파일이 지정되어 있지 않습니다.")
         return DataStore(self.data_path)
 
     # -- 자동 저장 · 복구 ----------------------------------------------------

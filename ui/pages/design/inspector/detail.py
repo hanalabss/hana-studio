@@ -26,7 +26,7 @@ class ColumnCombo(ComboBox):
         for name in columns:
             self.addItem(name, name)
         if current and current not in columns:
-            self.addItem(f"{current} (명단에 없음)" if has_list else current, current)
+            self.addItem(f"{current} (목록에 없음)" if has_list else current, current)
         self.setCurrentIndex(self.findData(current) if current else -1)
         self.blockSignals(False)
 

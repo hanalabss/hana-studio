@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import os
 import time
 from typing import Any, Callable
 
@@ -188,6 +189,10 @@ class PrintPage(BasePage):
     def _refresh_queue_bar(self) -> None:
         active = self._state == STATE_RUNNING and self._job is not None and self._job.is_active
         self.queue_bar.setVisible(bool(active))
+        self.run.set_waiting([
+            {"name": entry["handle"].name or "이름 없는 인쇄", "who": entry.get("who", ""),
+             "cards": entry["handle"].total}
+            for entry in self._waiting] if active else [])
         if not active:
             return
         count = len(self._waiting)
@@ -490,7 +495,7 @@ class PrintPage(BasePage):
 
     def _person_name(self, record_id: int | None, position: int) -> str:
         record = self._records.get(record_id) if record_id is not None else None
-        return display_name(record, self._name_column, f"{position + 1}번째 사람")
+        return display_name(record, self._name_column, f"{position + 1}번째 카드")
 
     def _person_sub(self, record_id: int | None) -> str:
         record = self._records.get(record_id) if record_id is not None else None
@@ -523,7 +528,7 @@ class PrintPage(BasePage):
         elif self._resolution.error:
             empty = self._resolution.error
         else:
-            empty = "뽑을 사람이 없습니다. 위에서 다른 방법으로 골라 보세요."
+            empty = "뽑을 카드가 없습니다. 위에서 다른 방법으로 골라 보세요."
         self.ready.set_people(rows, len(self._excluded), empty)
         self.ready.select_position(self._position)
 
@@ -538,7 +543,7 @@ class PrintPage(BasePage):
     def _refresh_stats(self) -> None:
         people = self.is_people_mode()
         if not people:
-            self.ready.set_stats(f"{self._copy_count:,}장", "–", "이미 뽑은 사람", "–", "muted", "muted",
+            self.ready.set_stats(f"{self._copy_count:,}장", "–", "이미 뽑은 카드", "–", "muted", "muted",
                                  caption="뽑을 카드")
             return
         missing = len(self._missing_photo_ids() & set(self._ids))
@@ -546,8 +551,8 @@ class PrintPage(BasePage):
             printed, caption, tone = self._counts.printed, "이미 뽑아서 뺌", "muted"
         else:
             printed = len(self._printed_target_ids())
-            caption, tone = "이미 뽑은 사람", ("warn" if printed else "muted")
-        self.ready.set_stats(f"{len(self._ids):,}명", f"{printed:,}명", caption, f"{missing:,}명",
+            caption, tone = "이미 뽑은 카드", ("warn" if printed else "muted")
+        self.ready.set_stats(f"{len(self._ids):,}장", f"{printed:,}장", caption, f"{missing:,}장",
                              tone, "warn" if missing else "muted")
 
     # ------------------------------------------------------------------ 미리 보기
@@ -582,8 +587,8 @@ class PrintPage(BasePage):
         self.ready.fit_preview()
         if people and not self._ids:
             self.ready.preview.set_image(None)
-            self.ready.preview.set_placeholder("왼쪽에서 뽑을 사람을 고르면\n카드가 여기에 보입니다")
-            self.ready.set_preview_caption("뽑을 사람을 골라 주세요", "", 0, 0)
+            self.ready.preview.set_placeholder("왼쪽에서 뽑을 카드를 고르면\n여기에 보입니다")
+            self.ready.set_preview_caption("뽑을 카드를 골라 주세요", "", 0, 0)
             return
         layer = getattr(self, "_layer", "color")
         key = (record_id, self._side, self._position if record_id is None else 0, layer)
@@ -692,8 +697,19 @@ class PrintPage(BasePage):
         if not self.is_people_mode():
             options.copies = self._copy_count
         if not options.job_name:
-            options.job_name = self.workspace.editor.document.name
+            options.job_name = self._design_name()
         return options
+
+    def _design_name(self) -> str:
+        """기록에 남길 인쇄 이름. 저장한 디자인이면 위쪽 줄에 보이는 것과 같은 파일 이름(확장자 뺌),
+        저장하지 않은 카드면 카드 이름(그림 한 장으로 시작한 카드는 그림 파일 이름)."""
+        editor = self.workspace.editor
+        path = getattr(editor, "path", None)
+        if path:
+            stem = os.path.splitext(os.path.basename(str(path)))[0].strip()
+            if stem:
+                return stem
+        return editor.document.name
 
     def _run_preflight(self) -> None:
         self._preflight_timer.stop()
@@ -716,7 +732,7 @@ class PrintPage(BasePage):
                 "카드에 아직 아무것도 없습니다. 디자인 화면에서 카드를 먼저 꾸며 주세요.",
                 [Action("카드 꾸미러 가기", ACT_OPEN_DESIGN)]))
         if people and not self._ids:
-            text = self._resolution.error or "뽑을 사람이 없습니다. 왼쪽에서 뽑을 사람을 고르세요."
+            text = self._resolution.error or "뽑을 카드가 없습니다. 왼쪽에서 뽑을 카드를 고르세요."
             problems.append(Problem("no_targets", "error", text))
         else:
             options = self._job_options()
@@ -729,13 +745,13 @@ class PrintPage(BasePage):
             except Exception as exc:
                 log.exception("인쇄 전 확인 실패")
                 problems.append(Problem("preflight_failed", "error",
-                                        f"인쇄 전 확인을 끝내지 못했습니다. 디자인과 명단을 다시 확인해 주세요. ({exc})"))
+                                        f"인쇄 전 확인을 끝내지 못했습니다. 디자인과 목록을 다시 확인해 주세요. ({exc})"))
             printed = self._printed_target_ids() if people and self._mode != MODE_UNPRINTED else []
             if printed:
                 problems.append(Problem(
                     "already_printed", "warn",
-                    f"이 중 {len(printed):,}명은 이미 뽑은 적이 있습니다. 그대로 인쇄하면 카드가 한 장 더 나옵니다.",
-                    [Action(f"이미 뽑은 {len(printed):,}명 빼기", ACT_EXCLUDE, printed)], printed))
+                    f"이 중 {len(printed):,}장은 이미 뽑은 적이 있습니다. 그대로 인쇄하면 카드가 한 장 더 나옵니다.",
+                    [Action(f"이미 뽑은 {len(printed):,}장 빼기", ACT_EXCLUDE, printed)], printed))
         if device is not None and status is None and not self.services.printing.is_printing:
             problems.append(Problem("status_unknown", "idle",
                                     "프린터 상태를 확인하고 있습니다. 카드와 리본이 들어 있는지 직접 봐 주세요."))
@@ -858,7 +874,7 @@ class PrintPage(BasePage):
         job_store = context["store"]
         rows = self._rows_for_ids(self._ids, options.copies) if people else \
             [{"name": f"{i + 1}번째 카드", "record_id": None, "position": i} for i in range(options.copies)]
-        title = f"이번에 뽑는 {len(self._ids):,}명" if people else f"이번에 뽑는 {options.copies:,}장"
+        title = f"이번에 뽑는 {len(self._ids):,}장" if people else f"이번에 뽑는 {options.copies:,}장"
         try:
             handle = self.services.printing.start(
                 document, job_store, list(self._ids) if people else None, device, options)
@@ -869,7 +885,13 @@ class PrintPage(BasePage):
             self._refresh_start()
             return None
         if queueing:
-            self._waiting.append({"handle": handle, "title": title, "rows": rows, "context": context})
+            if people and self._ids:
+                first = self._person_name(self._ids[0], 0)
+                who = first if len(self._ids) == 1 else f"{first} 외 {len(self._ids) - 1:,}장"
+            else:
+                who = "같은 카드"
+            self._waiting.append({"handle": handle, "title": title, "rows": rows, "context": context,
+                                  "who": who})
             self._composing = False
             self.stack.setCurrentWidget(self.run)
             self._refresh_queue_bar()
@@ -1030,9 +1052,16 @@ class PrintPage(BasePage):
             self._toast(f"앞 작업: {summary.total:,}장 중 {summary.success:,}장을 뽑았습니다. "
                         "다음 작업을 이어서 뽑습니다.", tone)
             entry = self._waiting.pop(0)
+            composing = self._composing
             self._composing = False
             self._apply_job_context(entry["context"])
             self._begin_run(entry["handle"], entry["title"], entry["rows"])
+            if composing:
+                # 다음 작업을 고르던 사람을 인쇄 화면으로 끌고 가지 않는다. 고르던 것은 그대로 둔다.
+                self._composing = True
+                self.stack.setCurrentWidget(self.ready)
+                self._refresh_queue_bar()
+                self.refresh_now()
             return
         if not self._mine(summary.job_id):
             if self._is_ready():
@@ -1049,7 +1078,7 @@ class PrintPage(BasePage):
                                   else f"남은 {left:,}장 이어서 인쇄")
         if summary.state == STATE_COMPLETED:
             view.headline = f"{total:,}장을 모두 뽑았습니다"
-            view.detail = "명단에 뽑은 날짜를 적어 두었습니다." if self._job_store is not None else ""
+            view.detail = "목록에 뽑은 날짜를 적어 두었습니다." if self._job_store is not None else ""
         elif summary.state == STATE_CANCELLED:
             view.tone = "idle"
             view.headline = "인쇄를 멈췄습니다"
@@ -1069,6 +1098,9 @@ class PrintPage(BasePage):
                          "프린터에 오류 표시가 있으면 먼저 해결한 뒤 다시 인쇄하세요.")
         leftover = ROW_CANCELLED if summary.state == STATE_CANCELLED else ROW_SKIPPED
         self.run.finish(view, success, failed, left, leftover)
+        if self._composing:
+            self._finish_while_composing(summary, total, success)
+            return
         self._composing = False
         self._set_state(STATE_DONE)
         self._refresh_queue_bar()
@@ -1080,6 +1112,30 @@ class PrintPage(BasePage):
             elif not self._entered:
                 self._toast("인쇄가 끝났습니다. 인쇄 화면에서 결과를 확인하세요.", "warn")
         self._refresh_printer()
+        QTimer.singleShot(400, self.services.printers.poll_now)
+
+    def _finish_while_composing(self, summary, total: int, success: int) -> None:
+        """다음 작업을 고르는 도중에 인쇄가 다 끝났다. 고르던 카드는 그대로 두고 보통 인쇄 준비로 바꾼다.
+        그대로 두면 버튼이 '다음 작업으로 걸기'로 남은 채 눌러도 아무 일이 없다."""
+        self._composing = False
+        if self._job is not None:
+            self.services.printing.forget(self._job)
+        self._job = None
+        self._job_document = None
+        self._job_store = None
+        self._set_state(STATE_READY)
+        self.stack.setCurrentWidget(self.ready)
+        self._refresh_queue_bar()
+        self._notify_workspace()
+        if summary.state == STATE_COMPLETED:
+            if self._shell is not None:
+                self._shell.set_step_done(PAGE_PRINT, True)
+            self._toast(f"앞 작업 {total:,}장을 모두 뽑았습니다. 고르던 카드는 바로 인쇄할 수 있습니다.", "ok")
+        else:
+            self._toast(f"앞 작업은 {total:,}장 중 {success:,}장을 뽑고 끝났습니다. 자세한 결과는 기록에서 볼 수 있습니다.",
+                        "warn")
+        self._refresh_printer()
+        self.refresh_now()
         QTimer.singleShot(400, self.services.printers.poll_now)
 
     def _restart(self, include_unprinted: bool) -> PrintJobHandle | None:

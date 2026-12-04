@@ -20,7 +20,7 @@ def test_file_names_made_of_several_columns_are_matched():
 
 
 def test_a_wrong_title_in_the_file_name_does_not_lose_the_person():
-    """명단에는 '이사'인데 파일 이름에는 '부사장'으로 적힌 경우(실제 받은 자료에 있던 일)."""
+    """목록에는 '이사'인데 파일 이름에는 '부사장'으로 적힌 경우(실제 받은 자료에 있던 일)."""
     files = ["기술지원부_최가람_부사장.jpg", "지반사업부_이도윤_부사장.jpg", "철도1부_서하늘_부사장.jpg"]
     assert names(match_photos(ROWS, files))[2] == "기술지원부_최가람_부사장.jpg"
 
@@ -63,7 +63,7 @@ def test_spaces_and_brackets_in_file_names():
 
 def test_list_photos_ignores_other_files(tmp_path):
     (tmp_path / "a.jpg").write_bytes(b"x")
-    (tmp_path / "명단.xlsx").write_bytes(b"x")
+    (tmp_path / "목록.xlsx").write_bytes(b"x")
     (tmp_path / "sub").mkdir()
     assert list_photos(tmp_path) == ["a.jpg"] and folder_has_photos(tmp_path)
     assert not folder_has_photos(tmp_path / "sub") and list_photos(None) == []

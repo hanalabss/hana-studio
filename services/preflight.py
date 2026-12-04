@@ -102,10 +102,10 @@ def _names(records: list[Mapping[str, Any]], name_column: str | None) -> str:
     shown = []
     for record in records[:NAMES_SHOWN]:
         text = to_text(record.get(name_column)).strip() if name_column else ""
-        shown.append(text or f"{record.get('_id')}번째 사람")
+        shown.append(text or f"{record.get('_id')}번째 카드")
     text = ", ".join(shown)
     rest = len(records) - len(shown)
-    return f"{text} 외 {rest}명" if rest > 0 else text
+    return f"{text} 외 {rest}장" if rest > 0 else text
 
 
 def _active_items(document: Document):
@@ -148,17 +148,17 @@ def check(
             gone = [i for i in dict.fromkeys(wanted) if i not in found]
             if gone:
                 report.add("record_missing", ERROR,
-                           f"명단에서 지워진 사람이 {len(gone)}명 있습니다. 뽑을 사람을 다시 고르세요.",
+                           f"목록에서 지워진 카드가 {len(gone)}장 있습니다. 뽑을 카드를 다시 고르세요.",
                            record_ids=gone)
     uses_data = bool(bound) or bool(magnetic_mapping(document, options)) or bool(mifare_setting(document, options))
     report.cards = len(records) * copies if (store is not None and (uses_data or record_ids is not None)) else copies
 
     if store is None and bound:
         report.add("no_data", ERROR,
-                   "이 디자인은 명단의 값을 넣어 인쇄합니다. 명단을 먼저 열거나 가져오세요.",
+                   "이 디자인은 목록의 값을 넣어 인쇄합니다. 목록을 먼저 열거나 가져오세요.",
                    item_ids=[item.id for _, item in bound])
     elif store is not None and (uses_data or record_ids is not None) and not records:
-        report.add("no_records", ERROR, "뽑을 사람이 없습니다. 뽑을 사람을 먼저 고르세요.")
+        report.add("no_records", ERROR, "뽑을 카드가 없습니다. 뽑을 카드를 먼저 고르세요.")
 
     name_column = guess_name_column(store, options.name_column)
     if store is not None:
@@ -187,8 +187,8 @@ def _check_columns(report: PreflightReport, bound, columns: set[str]) -> None:
         labels = ", ".join(dict.fromkeys(f"'{_label(item)}'" for item in items))
         report.add(
             "missing_column", ERROR,
-            f"카드의 {labels} 칸에 넣을 '{column}' 항목이 명단에 없습니다. "
-            f"명단에 '{column}' 항목을 추가하거나 디자인에서 다른 항목을 고르세요.",
+            f"카드의 {labels} 칸에 넣을 '{column}' 항목이 목록에 없습니다. "
+            f"목록에 '{column}' 항목을 추가하거나 디자인에서 다른 항목을 고르세요.",
             item_ids=[item.id for item in items],
         )
 
@@ -197,14 +197,14 @@ def _check_magnetic_columns(report, document, options, columns: set[str]) -> Non
     for track, column in magnetic_mapping(document, options).items():
         if column not in columns:
             report.add("missing_column", ERROR,
-                       f"마그네틱 {track}에 넣을 '{column}' 항목이 명단에 없습니다. 인쇄 설정에서 항목을 다시 고르세요.")
+                       f"마그네틱 {track}에 넣을 '{column}' 항목이 목록에 없습니다. 인쇄 설정에서 항목을 다시 고르세요.")
 
 
 def _check_mifare_column(report, document, options, columns: set[str]) -> None:
     column = mifare_setting(document, options).get("column")
     if column and column not in columns:
         report.add("missing_column", ERROR,
-                   f"IC 카드에 넣을 '{column}' 항목이 명단에 없습니다. 인쇄 설정에서 항목을 다시 고르세요.")
+                   f"IC 카드에 넣을 '{column}' 항목이 목록에 없습니다. 인쇄 설정에서 항목을 다시 고르세요.")
 
 
 def _check_photos(report, store: DataStore, bound, records, name_column) -> None:
@@ -223,7 +223,7 @@ def _check_photos(report, store: DataStore, bound, records, name_column) -> None
             continue
         report.add(
             "missing_photo", ERROR,
-            f"사진이 없는 사람이 {len(missing)}명 있습니다: {_names(missing, name_column)}. "
+            f"사진이 없는 카드가 {len(missing)}장 있습니다: {_names(missing, name_column)}. "
             f"'{column}' 항목의 파일 이름과 사진 폴더를 확인하세요. 그대로 인쇄하면 사진 자리가 비어 나옵니다.",
             record_ids=[record["_id"] for record in missing],
             item_ids=[item.id for item in items],
@@ -245,7 +245,7 @@ def _check_empty_values(report, store: DataStore, bound, records, name_column, c
             continue
         report.add(
             "empty_value", WARNING,
-            f"'{column}' 값이 비어 있는 사람이 {len(empty)}명 있습니다: {_names(empty, name_column)}. "
+            f"'{column}' 값이 비어 있는 카드가 {len(empty)}장 있습니다: {_names(empty, name_column)}. "
             "그대로 인쇄하면 그 자리가 빈 채로 나옵니다.",
             record_ids=[record["_id"] for record in empty],
             item_ids=[item.id for item in items],
@@ -329,10 +329,10 @@ def _check_codes(report, document, store, records, name_column, columns, options
         if not bad:
             continue
         bad_records = [records[i] for i in bad]
-        note = f" (모두 {len(records)}명 중 일부만 뽑아 크기를 검사했습니다.)" if sampled else ""
+        note = f" (모두 {len(records)}장 중 일부만 뽑아 크기를 검사했습니다.)" if sampled else ""
         report.add(
             "invalid_barcode", ERROR,
-            f"'{label}'에 넣을 수 없는 값이 {len(bad)}명 있습니다: {_names(bad_records, name_column)}. "
+            f"'{label}'에 넣을 수 없는 값이 {len(bad)}장 있습니다: {_names(bad_records, name_column)}. "
             f"{next(iter(reasons))}{note}",
             record_ids=[record["_id"] for record in bad_records], item_ids=[item.id], side=side_key,
         )

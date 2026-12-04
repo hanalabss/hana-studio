@@ -1,4 +1,4 @@
-"""명단 화면 테스트 공용 도우미. 테스트 파일에서 `from people_helpers import *`로 가져다 쓴다."""
+"""목록 화면 테스트 공용 도우미. 테스트 파일에서 `from people_helpers import *`로 가져다 쓴다."""
 
 import os
 import sys
@@ -44,7 +44,7 @@ def pump(qapp, rounds: int = 4) -> None:
 
 @pytest.fixture(autouse=True)
 def people_env(qapp, tmp_path, monkeypatch):
-    """테스트마다 설정 파일, 명단 폴더, 테마를 새로 쓴다."""
+    """테스트마다 설정 파일, 목록 폴더, 테마를 새로 쓴다."""
     from PySide6.QtCore import QCoreApplication, QEvent, QSettings
 
     from ui.theme import ThemeManager
@@ -88,7 +88,7 @@ def photo_folder(tmp_path):
 
 @pytest.fixture
 def make_store(tmp_path, photo_folder):
-    """사원증 카드에 맞는 8명짜리 명단을 만든다. 두 명은 인쇄했고, 두 명은 사진이 없다."""
+    """사원증 카드에 맞는 8명짜리 목록을 만든다. 두 명은 인쇄했고, 두 명은 사진이 없다."""
     from data.photos import set_photo_folder
     from data.store import DataStore
 
@@ -124,7 +124,7 @@ def people_store(make_store):
 
 @pytest.fixture
 def page(qapp, workspace, people_store):
-    """명단이 들어 있는 명단 화면."""
+    """목록이 들어 있는 목록 화면."""
     from ui.pages.people import PeoplePage
 
     widget = PeoplePage(workspace)

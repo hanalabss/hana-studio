@@ -146,7 +146,7 @@ def app_window(app_env, tmp_path):
 @pytest.fixture
 def people_csv(tmp_path):
     """cp949로 저장한, 머리글 이름이 카드와 다른 CSV."""
-    path = tmp_path / "신입사원_명단.csv"
+    path = tmp_path / "신입사원_목록.csv"
     lines = ["성명,소속부서,직급,사원번호"] + [",".join(row) for row in PEOPLE]
     path.write_bytes("\r\n".join(lines).encode("cp949"))
     return path
@@ -178,7 +178,7 @@ def pick_template(window, key: str = "employee") -> None:
 
 
 def import_people(app, window, csv_path, folder):
-    """명단 화면에서 파일을 가져온다(가져오기 창을 단계대로 넘긴다). 가져오기 창을 돌려준다."""
+    """목록 화면에서 파일을 가져온다(가져오기 창을 단계대로 넘긴다). 가져오기 창을 돌려준다."""
     people = window.page("list")
     assert window.current_page_id() == "list"
     wizard = people.start_import(csv_path, run=False)
@@ -245,10 +245,10 @@ def fake_library(family: str = "rtai"):
 
 
 def journey_to_print(app, window, csv_path, folder):
-    """시작 화면 → 사원증 → 명단 가져오기 → 인쇄 화면까지 사람이 가는 길 그대로. 인쇄 화면을 돌려준다."""
+    """시작 화면 → 사원증 → 목록 가져오기 → 인쇄 화면까지 사람이 가는 길 그대로. 인쇄 화면을 돌려준다."""
     find_printers(app, window)
     pick_template(window, "employee")
-    click_footer(window, "다음: 명단 넣기")
+    click_footer(window, "다음: 목록 넣기")
     import_people(app, window, csv_path, folder)
     click_footer(window, "다음:")
     assert window.current_page_id() == "print"

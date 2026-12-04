@@ -19,7 +19,7 @@ from ui.widgets import (
 from .findings import FindingRow, Problem
 from .preview import CardPreview
 from .style import RUN_WIDTH
-from .tables import ColumnSpec, RowsModel, RowsTable
+from .tables import ROW_HEIGHT, ColumnSpec, RowsModel, RowsTable
 
 ROW_WAITING = "waiting"
 ROW_PRINTING = "printing"
@@ -136,9 +136,31 @@ class RunView(QWidget):
         self._proxy = _StateFilter(self)
         self._proxy.setSourceModel(self.model)
         self.table = RowsTable(self.model, selectable=False, view_model=self._proxy)
-        self.table.setAccessibleName("사람별 인쇄 상태")
+        self.table.setAccessibleName("카드별 인쇄 상태")
         card_layout.addWidget(self.table)
         layout.addWidget(card, 1)
+
+        # 인쇄 중에 걸어 둔 다음 작업들. 기록 화면에 '기다리는 중'으로 보이는 것과 같은 작업이다.
+        self.waiting_box = QWidget()
+        waiting = QVBoxLayout(self.waiting_box)
+        waiting.setContentsMargins(0, SPACE["sm"], 0, 0)
+        waiting.setSpacing(SPACE["sm"])
+        self.waiting_title = label("다음에 뽑을 작업", "title")
+        waiting.addWidget(self.waiting_title)
+        waiting_card = QFrame()
+        waiting_card.setObjectName("TableCard")
+        waiting_card_layout = QVBoxLayout(waiting_card)
+        waiting_card_layout.setContentsMargins(6, 4, 6, 6)
+        self.waiting_model = RowsModel([
+            ColumnSpec("order", "순서", 60), ColumnSpec("name", "인쇄 이름", None),
+            ColumnSpec("who", "뽑을 카드", None), ColumnSpec("cards", "장수", 72),
+        ])
+        self.waiting_table = RowsTable(self.waiting_model, selectable=False)
+        self.waiting_table.setAccessibleName("다음에 뽑을 작업 목록")
+        waiting_card_layout.addWidget(self.waiting_table)
+        waiting.addWidget(waiting_card)
+        layout.addWidget(self.waiting_box)
+        self.waiting_box.setVisible(False)
         return side
 
     @staticmethod
@@ -425,6 +447,20 @@ class RunView(QWidget):
         self.chips[ROW_WAITING].set_count(waiting)
         self.chips[ROW_FAILED].set_count(failed)
         self.chips[ROW_FAILED].setVisible(failed > 0 or self.chips[ROW_FAILED].isChecked())
+
+    def set_waiting(self, jobs: list[dict]) -> None:
+        """걸어 둔 다음 작업들. jobs: {"name", "who", "cards"}를 뽑을 순서대로. 비면 목록을 숨긴다."""
+        rows = [{**job, "order": f"{index + 1:,}", "cards": f"{int(job.get('cards', 0)):,}장"}
+                for index, job in enumerate(jobs)]
+        self.waiting_model.set_rows(rows)
+        self.waiting_title.setText(f"다음에 뽑을 작업 {len(rows):,}개 (기다리는 중)")
+        # 줄 수만큼만 높이를 잡아 위의 '이번에 뽑는 카드' 표를 덜 가린다(4줄이 넘으면 스크롤).
+        header = self.waiting_table.horizontalHeader().sizeHint().height()
+        self.waiting_table.setFixedHeight(header + ROW_HEIGHT * max(1, min(len(rows), 4)) + 4)
+        self.waiting_box.setVisible(bool(rows))
+
+    def waiting_rows(self) -> list[dict]:
+        return list(self.waiting_model.rows())
 
     def set_eta(self, text: str) -> None:
         self.eta.setText(text)

@@ -97,7 +97,7 @@ class FieldChip(QLabel):
         self.setFocusPolicy(Qt.TabFocus)
         self.setCursor(Qt.OpenHandCursor)
         self.setAttribute(Qt.WA_Hover, True)
-        self.setAccessibleName(f"명단 항목 {name}")
+        self.setAccessibleName(f"목록 항목 {name}")
         self.setToolTip("카드 위로 끌어다 놓으세요")
 
     def name(self) -> str:
@@ -106,7 +106,7 @@ class FieldChip(QLabel):
     def set_name(self, name: str) -> None:
         self._name = name
         self.setText(name)
-        self.setAccessibleName(f"명단 항목 {name}")
+        self.setAccessibleName(f"목록 항목 {name}")
 
     def field_kind(self) -> str:
         return self._kind

@@ -111,7 +111,7 @@ class PersonDialog(Dialog):
         store: DataStore = workspace.store
         self._editing = record is not None
         name = _person_name(record, store) if record else ""
-        title = (f"{name} 고치기" if name else "한 명 고치기") if self._editing else "한 명 추가"
+        title = (f"{name} 고치기" if name else "한 줄 고치기") if self._editing else "한 줄 추가"
         super().__init__(title, None, parent, width=860)
         self._workspace = workspace
         self._store = store
@@ -166,9 +166,9 @@ class PersonDialog(Dialog):
         self.add_button("취소", "quiet", "reject", left=True)
         self.more_button = None
         if not self._editing:
-            self.more_button = self.add_button("넣고 한 명 더", "secondary", None)
+            self.more_button = self.add_button("넣고 한 줄 더", "secondary", None)
             self.more_button.clicked.connect(lambda: self.save(keep_open=True))
-        self.save_button = self.add_button("고친 내용 저장" if self._editing else "명단에 넣기", "primary", None,
+        self.save_button = self.add_button("고친 내용 저장" if self._editing else "목록에 넣기", "primary", None,
                                            default=True)
         self.save_button.clicked.connect(lambda: self.save())
 
@@ -284,7 +284,7 @@ class PersonDialog(Dialog):
         self.saved.emit(record_id)
         if keep_open:
             self.set_values({})
-            self.preview_hint.setText(f"{people(len(self.saved_ids))}을 넣었습니다. 다음 사람을 적으세요.")
+            self.preview_hint.setText(f"{people(len(self.saved_ids))}을 넣었습니다. 다음 줄을 적으세요.")
             self.preview_hint.setVisible(True)
             next(iter(self._inputs.values())).setFocus()
         else:
@@ -406,13 +406,13 @@ class ConditionDialog(Dialog):
 
     def __init__(self, store: DataStore, current: Group | None = None, parent: QWidget | None = None,
                  base_filter: Any = None):
-        super().__init__("조건으로 찾기", "조건에 맞는 사람만 명단에 보여 줍니다.", parent, width=720)
+        super().__init__("조건으로 찾기", "조건에 맞는 줄만 목록에 보여 줍니다.", parent, width=720)
         self._store = store
         self._base = base_filter
         self._columns = [c for c in store.columns() if c.type != "photo"] or store.columns()
         self._rows: list[_ConditionRow] = []
 
-        self.mode_control = SegmentedControl([("and", "모두 맞는 사람"), ("or", "하나라도 맞는 사람")], current="and")
+        self.mode_control = SegmentedControl([("and", "모두 맞는 줄"), ("or", "하나라도 맞는 줄")], current="and")
         self.mode_control.currentChanged.connect(lambda *_: self._update_count())
         self.body.addWidget(self.mode_control)
         self.rows_box = QVBoxLayout()
@@ -491,7 +491,7 @@ class ConditionDialog(Dialog):
             try:
                 combined = group if self._base is None else Group("and", [self._base, group])
                 count = self._store.count(combined)
-                text = f"{people(count)}이 맞습니다." if count else "맞는 사람이 없습니다. 조건을 바꿔 보세요."
+                text = f"{people(count)}이 맞습니다." if count else "맞는 줄이 없습니다. 조건을 바꿔 보세요."
             except DataError as exc:
                 text, tone, ok = str(exc), "error", False
         self.count_label.setText(text)
@@ -543,7 +543,7 @@ class NameDialog(Dialog):
 
 class AddColumnDialog(Dialog):
     def __init__(self, parent: QWidget | None = None, name: str = ""):
-        super().__init__("항목 추가", "명단에 새 항목을 만듭니다. 사람마다 값을 따로 적을 수 있습니다.", parent, width=440)
+        super().__init__("항목 추가", "목록에 새 항목을 만듭니다. 줄마다 값을 따로 적을 수 있습니다.", parent, width=440)
         self.name_edit = QLineEdit(name)
         self.name_edit.setFixedHeight(40)
         self.name_edit.setPlaceholderText("예: 직급")
@@ -592,12 +592,12 @@ class MatchFieldDialog(Dialog):
     def __init__(self, field_name: str, candidates: list[str], parent: QWidget | None = None):
         super().__init__(
             f"카드의 '{field_name}' 칸 맞추기",
-            f"카드에는 '{field_name}' 칸이 있는데 명단에는 그런 항목이 없습니다. 어느 항목을 넣을지 골라 주세요.",
+            f"카드에는 '{field_name}' 칸이 있는데 목록에는 그런 항목이 없습니다. 어느 항목을 넣을지 골라 주세요.",
             parent, width=460)
         self.field_name = field_name
         self.combo = ComboBox()
         for name in candidates:
-            self.combo.addItem(f"명단의 '{name}' 항목을 쓴다", name)
+            self.combo.addItem(f"목록의 '{name}' 항목을 쓴다", name)
         self.combo.addItem(f"비어 있는 '{field_name}' 항목을 새로 만든다", self.NEW)
         self.row = FormRow(f"'{field_name}' 칸에 넣을 것", self.combo)
         self.body.addWidget(self.row)
@@ -609,9 +609,9 @@ class MatchFieldDialog(Dialog):
     def _sync_hint(self, *_args) -> None:
         choice = self.combo.currentData()
         if choice == self.NEW:
-            self.row.set_hint("새 항목은 비어 있습니다. 명단에서 한 명씩 적어 넣으세요.")
+            self.row.set_hint("새 항목은 비어 있습니다. 목록에서 한 줄씩 적어 넣으세요.")
         else:
-            self.row.set_hint(f"명단의 '{choice}' 항목 이름이 '{self.field_name}'{'으로' if _final_not_l(self.field_name) else '로'} 바뀝니다. 값은 그대로입니다.")
+            self.row.set_hint(f"목록의 '{choice}' 항목 이름이 '{self.field_name}'{'으로' if _final_not_l(self.field_name) else '로'} 바뀝니다. 값은 그대로입니다.")
 
     def choice(self) -> str | None:
         """고른 항목 이름. 새로 만들기면 None."""
@@ -632,13 +632,13 @@ def _final_not_l(word: str) -> bool:
 
 class ExportDialog(Dialog):
     def __init__(self, total: int, visible: int, checked: int, filtered: bool, parent: QWidget | None = None):
-        super().__init__("명단 내보내기", "엑셀에서 열 수 있는 파일로 저장합니다.", parent, width=460)
+        super().__init__("목록 내보내기", "엑셀에서 열 수 있는 파일로 저장합니다.", parent, width=460)
         self.format_control = SegmentedControl([("xlsx", "엑셀 파일"), ("csv", "CSV 파일")], current="xlsx")
         self.body.addWidget(FormRow("파일 종류", self.format_control))
         scope_box = QVBoxLayout()
         scope_box.setSpacing(2)
         self.scope_buttons: dict[str, QRadioButton] = {}
-        options = [("all", f"모든 사람 {people(total)}")]
+        options = [("all", f"모두 {people(total)}")]
         if filtered:
             options.append(("view", f"지금 보이는 {people(visible)}"))
         if checked:
@@ -652,7 +652,7 @@ class ExportDialog(Dialog):
         holder = QWidget()
         holder.setLayout(scope_box)
         scope_box.setContentsMargins(0, 0, 0, 0)
-        self.body.addWidget(FormRow("누구를 내보낼까요?", holder))
+        self.body.addWidget(FormRow("어떤 줄을 내보낼까요?", holder))
         self.status_check = QCheckBox("인쇄 기록도 함께 넣기 (인쇄했는지, 몇 장, 언제)")
         self.body.addWidget(self.status_check)
         self.add_button("취소", "secondary", "reject")

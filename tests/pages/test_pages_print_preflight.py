@@ -10,7 +10,7 @@ from ui.shell import PAGE_DESIGN, PAGE_LIST, PAGE_PRINT, PAGE_PRINTER, AppShell,
 
 class FakeListPage(BasePage):
     def __init__(self):
-        super().__init__("명단")
+        super().__init__("목록")
         self.shown = []
 
     def show_people(self, ids):
@@ -20,7 +20,7 @@ class FakeListPage(BasePage):
 def in_shell(page):
     shell = AppShell()
     people = FakeListPage()
-    shell.register_page(PAGE_LIST, people, "명단", "people")
+    shell.register_page(PAGE_LIST, people, "목록", "people")
     shell.register_page(PAGE_PRINT, page, "인쇄", "print")
     shell.navigate(PAGE_PRINT)
     return shell, people
@@ -45,27 +45,27 @@ def test_missing_photo_blocks_until_those_people_are_left_out(env, workspace, se
     ids = workspace.store.ids()
     row = page.ready.finding("missing_photo")
     assert row is not None and row.property("tone") == "error"
-    assert "사진이 없는 사람이 2명" in row.text() and "박민수" in row.text()
+    assert "사진이 없는 카드가 2장" in row.text() and "박민수" in row.text()
     assert "'사진' 항목" in row.text() and " 열" not in row.text()
     assert not page.ready.start_button.isEnabled()
     assert page.ready.start_button.text() == "5장 인쇄 시작"
     assert page.ready.reason.text() == "고쳐야 할 것 1개를 먼저 해결해야 인쇄할 수 있습니다."
     assert page.ready.reason.property("tone") == "error"
     assert page.ready.findings_title.text() == "인쇄 전 확인 (고쳐야 할 것 1개)"
-    assert page.ready.stat_photo.number.text() == "2명"
+    assert page.ready.stat_photo.number.text() == "2장"
     from ui.pages.printing.ready_view import ROLE_TAG
 
     assert page.ready.people.item(2).data(ROLE_TAG) == "사진 없음"
     assert page.start_printing() is None, "막힌 채로는 시작되지 않는다"
 
     button = row.button("exclude")
-    assert button.text() == "사진 없는 2명 빼고 인쇄"
+    assert button.text() == "사진 없는 2장 빼고 인쇄"
     button.click()
     assert page.target_ids() == [ids[0], ids[1], ids[3]]
     assert page.ready.finding("missing_photo") is None
     assert page.ready.start_button.isEnabled() and page.ready.start_button.text() == "3장 인쇄 시작"
-    assert page.ready.excluded_note.text() == "직접 뺀 사람 2명"
-    assert page.ready.stat_photo.number.text() == "0명"
+    assert page.ready.excluded_note.text() == "직접 뺀 카드 2장"
+    assert page.ready.stat_photo.number.text() == "0장"
 
 
 def test_fix_in_list_goes_to_the_list_with_those_people(env, workspace, services, photo_dir):
@@ -169,7 +169,7 @@ def test_options_sheet_shows_only_what_the_printer_can_do(env, workspace, servic
     assert sheet.white is not None and sheet.uv is None, "UV로 꾸민 것이 없으면 UV 칸은 없다"
     assert set(sheet.magnetic) == {"track1", "track2", "track3"}
     assert sheet.sides is not None and sheet.sides.current() == "both"
-    assert page.ready.options_summary.text() == "한 사람에 1장, 양면, 화이트 포함"
+    assert page.ready.options_summary.text() == "카드마다 1장씩, 양면, 화이트 포함"
 
     sheet.copies.set_value(2)
     sheet.sides.set_current("front")
@@ -181,7 +181,7 @@ def test_options_sheet_shows_only_what_the_printer_can_do(env, workspace, servic
     page.apply_choices(sheet.choices())
     page.refresh_now()
     assert page.ready.options_summary.text() == (
-        "한 사람에 2장, 앞면만, 화이트 빼고, 마그네틱 기록, 위치 가로 +0.5 세로 -0.3mm, 실패해도 계속")
+        "카드마다 2장씩, 앞면만, 화이트 빼고, 마그네틱 기록, 위치 가로 +0.5 세로 -0.3mm, 실패해도 계속")
     assert page.ready.start_button.text() == "10장 인쇄 시작"
     assert page.prefs.offsets() == (0.5, -0.3), "위치 맞춤은 다음에도 쓰도록 저장한다"
     assert page.report().by_code("no_dual_side") == [] and page.report().by_code("no_white") == []

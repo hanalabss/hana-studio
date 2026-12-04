@@ -87,7 +87,7 @@ def test_guess_type_keeps_leading_zero_values_as_text():
     [("utf-8", "utf-8"), ("utf-8-sig", "utf-8-sig"), ("cp949", "cp949"), ("euc-kr", "cp949"), ("utf-16", "utf-16")],
 )
 def test_preview_csv_detects_encoding(tmp_path, encoding, expected):
-    preview = preview_csv(write(tmp_path, "명단.csv", KOREAN_CSV, encoding))
+    preview = preview_csv(write(tmp_path, "목록.csv", KOREAN_CSV, encoding))
     assert preview.encoding == expected
     assert preview.delimiter == ","
     assert preview.has_header is True
@@ -193,7 +193,7 @@ def test_preview_csv_undecodable_bytes_warn_instead_of_failing(tmp_path):
 
 
 def test_import_into_empty_store_creates_typed_columns(tmp_path, store):
-    path = write(tmp_path, "명단.csv", KOREAN_CSV, "cp949")
+    path = write(tmp_path, "목록.csv", KOREAN_CSV, "cp949")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     result = import_into(store, preview_csv(path))
     assert isinstance(result, ImportResult)
@@ -340,7 +340,7 @@ def test_import_10k_rows_is_fast(tmp_path, store):
 # ---- Excel ----
 
 
-def save_workbook(tmp_path, build, name="명단.xlsx"):
+def save_workbook(tmp_path, build, name="목록.xlsx"):
     workbook = Workbook()
     build(workbook)
     path = tmp_path / name
@@ -384,7 +384,7 @@ def test_preview_excel_basic_types_and_dates(tmp_path, store):
 def test_preview_excel_picks_first_non_empty_sheet_and_named_sheet(tmp_path):
     def build(workbook):
         workbook.active.title = "빈 시트"
-        people = workbook.create_sheet("명단")
+        people = workbook.create_sheet("목록")
         people.append(["이름", "부서"])
         people.append(["김철수", "영업부"])
         other = workbook.create_sheet("기타")
@@ -393,9 +393,9 @@ def test_preview_excel_picks_first_non_empty_sheet_and_named_sheet(tmp_path):
         other.append(["B", 2])
 
     path = save_workbook(tmp_path, build)
-    assert list_sheets(path) == ["빈 시트", "명단", "기타"]
+    assert list_sheets(path) == ["빈 시트", "목록", "기타"]
     preview = preview_excel(path)
-    assert preview.sheet == "명단" and preview.sheets == ["빈 시트", "명단", "기타"]
+    assert preview.sheet == "목록" and preview.sheets == ["빈 시트", "목록", "기타"]
     assert preview_excel(path, sheet="기타").total_rows == 2
     assert preview_excel(path, sheet=2).sheet == "기타"
     assert preview_file(path, sheet="기타").sheet == "기타"

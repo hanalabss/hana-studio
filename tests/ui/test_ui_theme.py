@@ -178,7 +178,7 @@ def test_font_is_installed_and_has_korean_glyphs(qapp):
     assert spec.family in QFontDatabase.families()
     assert spec.strong_weight in (600, 700)
     metrics = QFontMetrics(qapp.font())
-    for ch in "가힣명단":
+    for ch in "가힣목록":
         assert metrics.inFontUcs4(ord(ch)), f"글꼴에 '{ch}' 글자가 없습니다"
 
 

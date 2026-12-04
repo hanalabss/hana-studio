@@ -270,7 +270,7 @@ class DesignPage(BasePage):
         from printer.base import CAP_MAGNETIC, CAP_MIFARE
 
         if not self.workspace.column_names():
-            self.notify("마그네틱·IC 카드에는 사람마다 명단의 값을 기록합니다. 먼저 명단을 넣어 주세요.")
+            self.notify("마그네틱·IC 카드에는 카드마다 목록의 값을 기록합니다. 먼저 목록을 넣어 주세요.")
             return
         shell = self._wired_shell
         page = shell.page(PAGE_PRINT) if shell is not None else None
@@ -299,12 +299,12 @@ class DesignPage(BasePage):
             return
         self._footer_mode = mode
         if mode == "list":
-            self.set_footer_actions([FooterAction("다음: 명단 넣기", self.go_to_list)])
+            self.set_footer_actions([FooterAction("다음: 목록 넣기", self.go_to_list)])
         else:
             # 캐릭터 카드처럼 모든 카드가 같은 그림이면 명단 없이 바로 인쇄한다.
             self.set_footer_actions([
-                FooterAction("명단 넣기", self.go_to_list, "secondary",
-                             tooltip="사람마다 이름이나 사진이 바뀌는 카드를 만들 때 씁니다"),
+                FooterAction("목록 넣기", self.go_to_list, "secondary",
+                             tooltip="카드마다 이름이나 사진이 바뀌게 만들 때 씁니다"),
                 FooterAction("다음: 인쇄하기", self.go_to_print),
             ])
 
@@ -356,8 +356,8 @@ class DesignPage(BasePage):
             hint = "시작할 모양을 고르면 꾸미는 화면이 열립니다."
         else:
             count = len(self.controller.problems())
-            done = ("카드를 다 꾸몄으면 명단을 넣습니다." if self.needs_list()
-                    else "모든 카드가 같은 모습입니다. 명단 없이 바로 인쇄할 수 있습니다.")
+            done = ("카드를 다 꾸몄으면 목록을 넣습니다." if self.needs_list()
+                    else "모든 카드가 같은 모습입니다. 목록 없이 바로 인쇄할 수 있습니다.")
             hint = (f"확인할 것이 {count}개 있습니다. 아무것도 고르지 않으면 오른쪽에 목록이 보입니다."
                     if count else done)
         self._sync_footer_actions()
@@ -562,7 +562,7 @@ class DesignPage(BasePage):
         self._begin()
         message = "다눌 디자인을 열었습니다. 저장하면 하나스튜디오 디자인(.hsd)으로 저장됩니다."
         if result.mdb_path:
-            message += f" 다눌 명단은 명단 화면의 '가져오기'에서 열 수 있습니다: {result.mdb_path}"
+            message += f" 다눌 명단은 목록 화면의 '가져오기'에서 열 수 있습니다: {result.mdb_path}"
         if result.notes:
             message += " 알림: " + " / ".join(dict.fromkeys(result.notes))
         self.notify(message, "warn" if result.notes else "ok")

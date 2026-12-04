@@ -848,7 +848,7 @@ class EditorView(QGraphicsView):
         if hit.kind == "text" and (hit.source is None or isinstance(hit.source, FixedSource)):
             self.begin_text_edit(hit.id)
         elif hit.kind == "text":
-            self.controller.message.emit("명단에서 가져오는 글자입니다. 내용은 명단에서 바꿉니다.")
+            self.controller.message.emit("목록에서 가져오는 글자입니다. 내용은 목록에서 바꿉니다.")
             self.controller.bound_edit_requested.emit(hit.id)
         else:
             self.controller.item_activated.emit(hit.id)
@@ -1344,7 +1344,7 @@ class EditorView(QGraphicsView):
         if not item.visible:
             return "숨김"
         columns = bound_columns(item)
-        return "명단: " + ", ".join(columns) if columns else ""
+        return "목록: " + ", ".join(columns) if columns else ""
 
     def _tag_layout(self, item, text: str) -> tuple[str, QRectF]:
         """꼬리표를 놓을 자리. 다른 항목이나 회전 손잡이를 가리지 않는 곳을 고른다."""

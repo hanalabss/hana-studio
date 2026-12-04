@@ -171,7 +171,7 @@ class Inspector(QFrame):
             self.title_label.setText(kind)
             parts = [name] if name != kind else []
             if bound:
-                parts.append("사람마다 바뀌는 칸")
+                parts.append("줄마다 바뀌는 칸")
             self.subtitle_label.setText(", ".join(parts))
         self.subtitle_label.setVisible(bool(self.subtitle_label.text()))
 

@@ -226,13 +226,13 @@ def test_folder_auto_print_panel(env, services, tmp_path, monkeypatch):
     assert page.toggle_auto_print()
     assert services.auto_print.running and page.auto_toggle.text() == "자동 인쇄 끄기"
     assert not page.auto_folder_button.isEnabled()
-    (folder / "명단.csv").write_text("이름\n김하나\n", encoding="utf-8-sig")
+    (folder / "목록.csv").write_text("이름\n김하나\n", encoding="utf-8-sig")
     services.auto_print.poll()
     services.auto_print.poll()
     wait_until(env, lambda: services.auto_print.history)
     assert services.auto_print.history[0].ok
     wait_until(env, lambda: page.auto_results.count() == 1)
-    assert "명단.csv" in page.auto_results.itemAt(0).widget().text()
+    assert "목록.csv" in page.auto_results.itemAt(0).widget().text()
 
     page.toggle_auto_print()
     assert not services.auto_print.running and page.auto_toggle.text() == "자동 인쇄 켜기"

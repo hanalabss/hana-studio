@@ -108,7 +108,7 @@ class ThumbStrip(QFrame):
         self.view.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.view.setHorizontalScrollMode(QAbstractItemView.ScrollPerPixel)
         self.view.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.view.setAccessibleName("사람별 카드 미리 보기")
+        self.view.setAccessibleName("카드별 미리 보기")
         self.model = _ThumbModel(self)
         self.view.setModel(self.model)
         self.view.setItemDelegate(_ThumbDelegate(self))
@@ -204,22 +204,22 @@ class PreviewBar(QWidget):
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(SPACE["lg"], 0, SPACE["md"], 0)
         layout.setSpacing(SPACE["sm"])
-        self.title_label = label("명단으로 미리 보기", "strong")
+        self.title_label = label("목록으로 미리 보기", "strong")
         layout.addWidget(self.title_label)
         layout.addSpacing(SPACE["xs"])
 
-        self.prev_button = IconButton("chevron-left", "이전 사람", size="sm", variant="secondary")
+        self.prev_button = IconButton("chevron-left", "이전 카드", size="sm", variant="secondary")
         self.prev_button.clicked.connect(lambda: self.step(-1))
         layout.addWidget(self.prev_button)
         self.position_label = QLabel("")
         self.position_label.setObjectName("PreviewName")
         self.position_label.setAlignment(Qt.AlignCenter)
         layout.addWidget(self.position_label)
-        self.next_button = IconButton("chevron-right", "다음 사람", size="sm", variant="secondary")
+        self.next_button = IconButton("chevron-right", "다음 카드", size="sm", variant="secondary")
         self.next_button.clicked.connect(lambda: self.step(1))
         layout.addWidget(self.next_button)
         self.placeholder_button = QuietButton("칸 이름 보기", size="sm")
-        self.placeholder_button.setToolTip("사람 대신 «이름» 같은 칸 이름을 보여 줍니다")
+        self.placeholder_button.setToolTip("실제 내용 대신 «이름» 같은 칸 이름을 보여 줍니다")
         self.placeholder_button.clicked.connect(lambda: workspace.set_current_record(None))
         layout.addWidget(self.placeholder_button)
 
@@ -329,8 +329,8 @@ class PreviewBar(QWidget):
         self.title_label.setVisible(not has_people or self.width() >= _TITLE_MIN_WIDTH)
         if not has_people:
             self.empty_label.setText(
-                "명단을 넣으면 사람마다 바뀐 카드를 여기서 넘겨 볼 수 있습니다." if store is None
-                else "명단에 아직 사람이 없습니다.")
+                "목록을 넣으면 줄마다 바뀐 카드를 여기서 넘겨 볼 수 있습니다." if store is None
+                else "목록이 아직 비어 있습니다.")
         elif showing:
             index = self._ids.index(current)
             name = person_name(store, self.workspace.current_record())
@@ -341,13 +341,13 @@ class PreviewBar(QWidget):
             self.prev_button.setEnabled(index > 0)
             self.next_button.setEnabled(index < len(self._ids) - 1)
         else:
-            self.position_label.setText(f"{len(self._ids):,}명")
+            self.position_label.setText(f"{len(self._ids):,}장")
             self.position_label.setToolTip("")
             self.prev_button.setEnabled(False)
             self.next_button.setEnabled(True)
-            self.next_button.setToolTip("첫 사람의 카드 보기")
+            self.next_button.setToolTip("첫 카드 보기")
         if showing:
-            self.next_button.setToolTip("다음 사람")
+            self.next_button.setToolTip("다음 카드")
         self._sync_strip()
 
     def resizeEvent(self, event) -> None:
@@ -366,8 +366,8 @@ class PreviewBar(QWidget):
         missing_columns = sorted(used - set(columns))
         if missing_columns:
             shown = ", ".join(missing_columns[:3]) + (" 등" if len(missing_columns) > 3 else "")
-            self.column_chip.setText(f"명단에 없는 항목: {shown}")
-            self.column_chip.setToolTip("카드에서 쓰는 항목이 열린 명단에 없습니다. 명단의 항목 이름을 확인하세요.")
+            self.column_chip.setText(f"목록에 없는 항목: {shown}")
+            self.column_chip.setToolTip("카드에서 쓰는 항목이 열린 목록에 없습니다. 목록의 항목 이름을 확인하세요.")
             self.column_chip.setVisible(True)
         photo_columns = [name for name in sorted(used) if name in columns and columns[name].type == "photo"]
         if not photo_columns or len(self._ids) > _PHOTO_SCAN_LIMIT:
@@ -376,6 +376,6 @@ class PreviewBar(QWidget):
         for name in photo_columns:
             people.update(record["_id"] for record in find_missing(store, name))
         if people:
-            self.photo_chip.setText(f"사진 없는 사람 {len(people):,}명")
-            self.photo_chip.setToolTip("사진 파일을 찾지 못했습니다. 명단 화면에서 사진 폴더와 파일 이름을 확인하세요.")
+            self.photo_chip.setText(f"사진 없는 카드 {len(people):,}장")
+            self.photo_chip.setToolTip("사진 파일을 찾지 못했습니다. 목록 화면에서 사진 폴더와 파일 이름을 확인하세요.")
             self.photo_chip.setVisible(True)

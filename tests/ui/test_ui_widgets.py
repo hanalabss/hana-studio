@@ -78,7 +78,7 @@ def test_button_variants_click(cls, variant, show, spy):
 
 @pytest.mark.parametrize("size,height", [("sm", 32), ("md", 40), ("lg", 48)])
 def test_button_sizes_have_token_heights(size, height, show):
-    button = Button("다음: 명단 넣기", "primary", size)
+    button = Button("다음: 목록 넣기", "primary", size)
     show(host(button))
     assert button.height() == height
     assert button.width() > button.fontMetrics().horizontalAdvance(button.text()), "글자가 잘리면 안 된다"
@@ -119,10 +119,10 @@ def test_button_icon_follows_theme(theme_manager):
 
 
 def test_icon_button_has_accessible_name_and_is_square(show):
-    button = IconButton("chevron-right", "다음 사람")
+    button = IconButton("chevron-right", "다음 카드")
     show(host(button))
-    assert button.accessibleName() == "다음 사람"
-    assert button.toolTip() == "다음 사람"
+    assert button.accessibleName() == "다음 카드"
+    assert button.toolTip() == "다음 카드"
     assert button.width() == button.height() == 40
 
 
@@ -335,12 +335,12 @@ def test_form_row_label_hint_and_accessibility(orientation, show):
 
 
 def test_combo_box_and_search_field(show):
-    combo = ComboBox(["명단의 이름", "명단의 부서"])
+    combo = ComboBox(["목록의 이름", "목록의 부서"])
     search = SearchField("이름, 부서, 사번으로 찾기")
     show(host(combo, search))
     assert combo.count() == 2 and combo.height() == 40
     combo.setCurrentIndex(1)
-    assert combo.currentText() == "명단의 부서"
+    assert combo.currentText() == "목록의 부서"
     assert search.placeholderText() == "이름, 부서, 사번으로 찾기"
     QTest.keyClicks(search, "kim")
     assert search.text() == "kim"
@@ -489,11 +489,11 @@ def test_toast_shows_inside_host_and_action_closes_it(show, spy, qapp):
     window.resize(800, 500)
     show(window)
     hits = []
-    toast = Toast.show_message(window, "3명을 명단에서 지웠습니다.", action_text="되돌리기",
+    toast = Toast.show_message(window, "3명을 목록에서 지웠습니다.", action_text="되돌리기",
                                on_action=lambda: hits.append(1), timeout_ms=0)
     closed = spy(toast.closed)
     qapp.processEvents()
-    assert toast.isVisible() and toast.text() == "3명을 명단에서 지웠습니다."
+    assert toast.isVisible() and toast.text() == "3명을 목록에서 지웠습니다."
     assert window.rect().contains(toast.geometry())
     assert toast.geometry().bottom() <= window.height() - 24
     assert abs(toast.geometry().center().x() - window.width() // 2) <= 1
@@ -522,12 +522,12 @@ def test_toast_replaces_previous_and_times_out(show, qapp, spy):
 
 
 def test_empty_state_texts_and_actions(show, spy):
-    empty = EmptyState("아직 명단이 없습니다", "엑셀이나 CSV 파일을 가져오세요.", "엑셀·CSV 가져오기",
+    empty = EmptyState("아직 목록이 없습니다", "엑셀이나 CSV 파일을 가져오세요.", "엑셀·CSV 가져오기",
                        icon="people", secondary_text="한 명씩 직접 넣기")
     action = spy(empty.actionTriggered)
     secondary = spy(empty.secondaryTriggered)
     show(host(empty))
-    assert empty.title() == "아직 명단이 없습니다"
+    assert empty.title() == "아직 목록이 없습니다"
     assert empty.guidance() == "엑셀이나 CSV 파일을 가져오세요."
     QTest.mouseClick(empty.action_button(), Qt.LeftButton)
     QTest.mouseClick(empty.secondary_button(), Qt.LeftButton)
@@ -537,8 +537,8 @@ def test_empty_state_texts_and_actions(show, spy):
 
 
 def test_empty_state_guidance_wraps_instead_of_clipping(show):
-    text = "엑셀이나 CSV 파일을 가져오면 사람마다 이름과 사진이 바뀐 카드를 만듭니다. 원본 파일은 고치지 않습니다."
-    empty = EmptyState("아직 명단이 없습니다", text)
+    text = "엑셀이나 CSV 파일을 가져오면 줄마다 이름과 사진이 바뀐 카드를 만듭니다. 원본 파일은 고치지 않습니다."
+    empty = EmptyState("아직 목록이 없습니다", text)
     box = host(empty)
     box.resize(900, 600)
     show(box)
@@ -615,14 +615,14 @@ def test_ribbon_progress_paints_current_segment_partly_filled(theme, theme_manag
 
 
 def test_dialog_scaffold_accept_and_reject(show):
-    dialog = Dialog("명단에서 12명을 지울까요?", "원본 엑셀 파일은 그대로 있습니다.")
+    dialog = Dialog("목록에서 12명을 지울까요?", "원본 엑셀 파일은 그대로 있습니다.")
     body = QLineEdit()
     dialog.set_body(body)
     cancel = dialog.add_button("그만두기", "secondary", "reject")
     confirm = dialog.add_button("12명 지우기", "danger", "accept")
     extra = dialog.add_button("자세히", "quiet", None, left=True)
     show(dialog)
-    assert dialog.windowTitle() == dialog.title() == "명단에서 12명을 지울까요?"
+    assert dialog.windowTitle() == dialog.title() == "목록에서 12명을 지울까요?"
     assert confirm.variant() == "danger" and cancel.variant() == "secondary"
     assert extra.geometry().left() < cancel.geometry().left() < confirm.geometry().left()
 

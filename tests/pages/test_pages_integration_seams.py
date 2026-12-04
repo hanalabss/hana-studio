@@ -29,7 +29,7 @@ def test_set_store_marks_follow_up_signals_and_resets_the_view(env, workspace, t
     other.add_column("성함")
     workspace.set_store(other)
     assert seen == [("store", False), ("columns", True), ("records", True), ("view", False)]
-    assert workspace.view_filter is None and workspace.view_order is None       # 앞 명단의 조건을 끌고 가지 않는다
+    assert workspace.view_filter is None and workspace.view_order is None       # 앞 목록의 조건을 끌고 가지 않는다
     assert not workspace.store_opening
 
     seen.clear()
@@ -155,8 +155,8 @@ def test_service_messages_already_use_house_words(env, workspace, services):
         assert plain(message) == message.strip()
         for word in ("레코드", "' 열", "열을", "열이", "인쇄 옵션", "인쇄 대상", "화이트 레이어"):
             assert word not in message, message
-    assert any("지워진 사람이 1명" in message for message in messages)
-    assert any("'부서' 항목이 명단에 없습니다" in message for message in messages)
+    assert any("지워진 카드가 1장" in message for message in messages)
+    assert any("'부서' 항목이 목록에 없습니다" in message for message in messages)
 
 
 # ---------------------------------------------------------------- 막다른 길

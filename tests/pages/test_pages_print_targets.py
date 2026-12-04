@@ -16,16 +16,16 @@ def test_default_is_everyone_not_printed_yet(env, workspace, services):
     page = make_page(env, workspace, services)
     ids = workspace.store.ids()
     assert page.mode() == MODE_UNPRINTED and page.target_ids() == ids
-    assert page.ready.mode_buttons[MODE_UNPRINTED].text() == "아직 안 뽑은 5명 모두"
+    assert page.ready.mode_buttons[MODE_UNPRINTED].text() == "아직 안 뽑은 5장 모두"
     assert page.ready.mode_buttons[MODE_UNPRINTED].isChecked()
     assert names(page) == ["김철수", "이영희", "박민수", "최지우", "정하나"]
-    assert page.ready.stat_targets.number.text() == "5명"
+    assert page.ready.stat_targets.number.text() == "5장"
     assert page.ready.start_button.text() == "5장 인쇄 시작"
     # 체크한 사람도, 보고 있는 사람도 없으면 그 방식은 고를 수 없고 이유가 적혀 있다.
     assert not page.ready.mode_buttons[MODE_CHECKED].isEnabled()
     assert "체크" in page.ready.mode_buttons[MODE_CHECKED].text()
     assert not page.ready.mode_buttons[MODE_CURRENT].isEnabled()
-    # 명단 값을 쓰는 디자인이라 '명단 없이'는 보이지 않는다.
+    # 목록 값을 쓰는 디자인이라 '목록 없이'는 보이지 않는다.
     assert page.ready.mode_buttons[MODE_COPIES].isHidden()
 
 
@@ -34,9 +34,9 @@ def test_unprinted_counts_follow_print_status(env, workspace, services):
     workspace.store.mark_printed(ids[:2])
     page = make_page(env, workspace, services)
     assert page.target_ids() == ids[2:]
-    assert page.ready.mode_buttons[MODE_UNPRINTED].text() == "아직 안 뽑은 3명 모두"
+    assert page.ready.mode_buttons[MODE_UNPRINTED].text() == "아직 안 뽑은 3장 모두"
     assert page.ready.stat_printed.caption.text() == "이미 뽑아서 뺌"
-    assert page.ready.stat_printed.number.text() == "2명"
+    assert page.ready.stat_printed.number.text() == "2장"
     assert page.ready.start_button.text() == "3장 인쇄 시작"
 
     workspace.store.mark_printed(ids[2:3])
@@ -51,7 +51,7 @@ def test_checked_people_become_the_target_in_list_order(env, workspace, services
     workspace.set_checked_ids([ids[3], ids[0]])
     page.refresh_now()
     assert page.mode() == MODE_CHECKED
-    assert page.ready.mode_buttons[MODE_CHECKED].text() == "선택한 2명"
+    assert page.ready.mode_buttons[MODE_CHECKED].text() == "선택한 2장"
     assert page.target_ids() == [ids[0], ids[3]]
     assert page.ready.start_button.text() == "2장 인쇄 시작"
 
@@ -64,7 +64,7 @@ def test_current_person_mode(env, workspace, services):
     ids = workspace.store.ids()
     workspace.set_current_record(ids[2])
     page = make_page(env, workspace, services)
-    assert page.ready.mode_buttons[MODE_CURRENT].text() == "지금 보는 한 사람 (박민수)"
+    assert page.ready.mode_buttons[MODE_CURRENT].text() == "지금 보는 카드 한 장 (박민수)"
     page.ready.mode_buttons[MODE_CURRENT].click()
     assert page.mode() == MODE_CURRENT and page.target_ids() == [ids[2]]
     assert page.ready.start_button.text() == "1장 인쇄 시작"
@@ -92,7 +92,7 @@ def test_ranges_resolve_and_errors_are_shown_inline(env, workspace, services):
     assert page.target_ids() == []
     assert page.ready.range_edit.property("invalid") == "true"
     hint = page.ready.range_hint.text()
-    assert "9번은 범위를 벗어났습니다" in hint and "레코드" not in hint and "5명" in hint
+    assert "9번은 범위를 벗어났습니다" in hint and "레코드" not in hint and "5장" in hint
     assert page.ready.range_hint.property("tone") == "error"
     assert not page.ready.start_button.isEnabled()
     assert page.ready.reason.text() and page.ready.reason.isVisibleTo(page.ready)
@@ -110,14 +110,14 @@ def test_ranges_and_all_follow_the_list_view(env, workspace, services):
     workspace.view_filter = Condition("부서", "eq", "개발부")
     page = make_page(env, workspace, services)
     developers = workspace.store.ids(workspace.view_filter)
-    assert page.ready.mode_buttons[MODE_ALL].text() == "명단에 보이는 2명 모두"
+    assert page.ready.mode_buttons[MODE_ALL].text() == "목록에 보이는 2장 모두"
     page.set_mode(MODE_ALL)
     assert page.target_ids() == developers
     page.set_mode(MODE_RANGES)
     page.set_range_text("2")
     assert page.target_ids() == [developers[1]]
     page.set_range_text("3")
-    assert "모두 2명" in page.ready.range_hint.text()
+    assert "모두 2장" in page.ready.range_hint.text()
 
 
 def test_copies_without_a_list(env, services, document):
@@ -133,7 +133,7 @@ def test_copies_without_a_list(env, services, document):
     assert page.mode() == MODE_COPIES
     for mode in (MODE_CHECKED, MODE_UNPRINTED, MODE_CURRENT, MODE_RANGES, MODE_ALL, MODE_PICKED):
         assert page.ready.mode_buttons[mode].isHidden()
-    assert page.ready.mode_buttons[MODE_COPIES].text() == "명단 없이 같은 카드 1장"
+    assert page.ready.mode_buttons[MODE_COPIES].text() == "목록 없이 같은 카드 1장"
     page.ready.copies_field.set_value(3)
     page.refresh_now()
     assert page.card_count() == 3
@@ -141,12 +141,12 @@ def test_copies_without_a_list(env, services, document):
     assert page.ready.stat_targets.caption.text() == "뽑을 카드"
     assert page.ready.preview.has_image()
 
-    # 명단 값을 쓰는 디자인인데 명단이 없으면 막고, 명단을 열라고 알려 준다.
+    # 목록 값을 쓰는 디자인인데 목록이 없으면 막고, 목록을 열라고 알려 준다.
     ws.editor.set_document(document)
     page.refresh_now()
     row = page.ready.finding("no_data")
-    assert row is not None and "명단을 먼저" in row.text()
-    assert row.button("open_list").text() == "명단 열기"
+    assert row is not None and "목록을 먼저" in row.text()
+    assert row.button("open_list").text() == "목록 열기"
     assert not page.ready.start_button.isEnabled()
     ws.close()
 
@@ -158,8 +158,8 @@ def test_copies_per_person_multiply_the_card_count(env, workspace, services):
     page.apply_choices(choices)
     page.refresh_now()
     assert page.ready.start_button.text() == "10장 인쇄 시작"
-    assert page.ready.options_summary.text().startswith("한 사람에 2장")
-    assert page.ready.stat_targets.number.text() == "5명"
+    assert page.ready.options_summary.text().startswith("카드마다 2장씩")
+    assert page.ready.stat_targets.number.text() == "5장"
 
 
 def test_remove_reorder_and_restore_people(env, workspace, services):
@@ -169,7 +169,7 @@ def test_remove_reorder_and_restore_people(env, workspace, services):
     page.ready.remove_button.click()
     page.refresh_now()
     assert page.target_ids() == [ids[0], ids[2], ids[3], ids[4]]
-    assert page.ready.excluded_note.text() == "직접 뺀 사람 1명"
+    assert page.ready.excluded_note.text() == "직접 뺀 카드 1장"
     assert page.ready.excluded_row.isVisibleTo(page.ready)
     assert page.ready.start_button.text() == "4장 인쇄 시작"
 
@@ -200,7 +200,7 @@ def test_people_handed_over_from_another_page(env, workspace, services):
     assert page.ready.mode_buttons[MODE_PICKED].isHidden()
     page.print_people([ids[4], ids[1]])
     assert page.mode() == MODE_PICKED
-    assert page.ready.mode_buttons[MODE_PICKED].text() == "기록에서 고른 2명"
+    assert page.ready.mode_buttons[MODE_PICKED].text() == "기록에서 고른 2장"
     assert page.target_ids() == [ids[1], ids[4]]
 
 

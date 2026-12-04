@@ -40,8 +40,8 @@ def same_pixels(a: QImage, b: QImage) -> bool:
 
 
 def test_dialog_title_can_be_changed_publicly(qapp):
-    dialog = Dialog("명단 가져오기", "파일을 고르세요.")
-    assert (dialog.title(), dialog.windowTitle(), dialog.description()) == ("명단 가져오기", "명단 가져오기", "파일을 고르세요.")
+    dialog = Dialog("목록 가져오기", "파일을 고르세요.")
+    assert (dialog.title(), dialog.windowTitle(), dialog.description()) == ("목록 가져오기", "목록 가져오기", "파일을 고르세요.")
 
     dialog.set_title("사원.xlsx에서 128명을 찾았습니다")
     assert dialog.title() == "사원.xlsx에서 128명을 찾았습니다" == dialog.windowTitle()
@@ -291,7 +291,7 @@ def strong_advance(button) -> int:
 
 @pytest.mark.parametrize("options", [
     KOREAN_SEGMENTS,
-    [("fixed", "직접 입력"), ("column", "명단 항목")],
+    [("fixed", "직접 입력"), ("column", "목록 항목")],
     ["앞·뒤 양면", "앞면만"],
 ], ids=["theme", "source", "sides"])
 def test_segments_fit_their_bold_label_in_every_state(qapp, show, options):
@@ -348,7 +348,7 @@ def test_form_row_left_alignment_hugs_the_control(qapp, show):
     stepper.setFixedWidth(200)
     combo = ComboBox(["1년", "3년"])
     left_a = FormRow("화면 색", segmented, "도움말", orientation="horizontal", label_width=150, control_align="left")
-    left_b = FormRow("한 사람에 몇 장", stepper, orientation="horizontal", label_width=150, control_align="left")
+    left_b = FormRow("카드마다 몇 장씩", stepper, orientation="horizontal", label_width=150, control_align="left")
     fill = FormRow("기록을 두는 기간", combo, orientation="horizontal", label_width=150)
     host = themed_host(left_a, left_b, fill, width=900)
     show(host)
@@ -383,7 +383,7 @@ def test_align_form_rows_gives_one_label_column(qapp, show):
     rows = [
         FormRow("화면 색", QLineEdit(), orientation="horizontal", label_width=60),
         FormRow("기록을 두는 기간", QLineEdit(), orientation="horizontal", label_width=200),
-        FormRow("한 사람에 몇 장", QLineEdit(), orientation="horizontal"),
+        FormRow("카드마다 몇 장씩", QLineEdit(), orientation="horizontal"),
     ]
     stacked = FormRow("세로 줄", QLineEdit())
     host = themed_host(*rows, stacked, width=700)

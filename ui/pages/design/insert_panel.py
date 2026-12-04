@@ -66,9 +66,9 @@ class ListFieldChip(FieldChip):
         super().__init__(name, parent, kind=kind)
         self.kind = kind
         if kind == "image":
-            self.setToolTip("카드 위로 끌어다 놓으면 사람마다 바뀌는 사진 칸이 됩니다")
+            self.setToolTip("카드 위로 끌어다 놓으면 줄마다 바뀌는 사진 칸이 됩니다")
         else:
-            self.setToolTip("카드 위로 끌어다 놓으면 사람마다 바뀌는 칸이 됩니다")
+            self.setToolTip("카드 위로 끌어다 놓으면 줄마다 바뀌는 칸이 됩니다")
 
 
 class InsertPanel(QWidget):
@@ -107,7 +107,7 @@ class InsertPanel(QWidget):
             self.tiles[key].clicked.connect(lambda _=False, kind=key: self.addRequested.emit(kind))
         # 다눌의 '마그네틱'·'RF-RW' 도구. 카드에 그리는 것이 아니라 카드에 기록하는 것이라 인쇄 설정에서 정한다.
         self.encoding_link = LinkButton("마그네틱·IC 카드 기록")
-        self.encoding_link.setToolTip("카드 뒷면 마그네틱 띠나 IC(RF) 칩에 명단 값을 기록합니다. 인쇄 설정에서 정합니다")
+        self.encoding_link.setToolTip("카드 뒷면 마그네틱 띠나 IC(RF) 칩에 목록 값을 기록합니다. 인쇄 설정에서 정합니다")
         self.encoding_link.clicked.connect(self.encodingRequested)
         layout.addSpacing(SPACE["xs"])
         layout.addWidget(link_row(self.encoding_link))
@@ -115,7 +115,7 @@ class InsertPanel(QWidget):
         image_menu = QMenu(self)
         self.image_file_action = QAction("그림 파일 고르기…", self)
         self.image_file_action.triggered.connect(lambda: self.imageFileRequested.emit())
-        self.image_frame_action = QAction("빈 사진 칸 (나중에 명단 사진과 연결)", self)
+        self.image_frame_action = QAction("빈 사진 칸 (나중에 목록 사진과 연결)", self)
         self.image_frame_action.triggered.connect(lambda: self.addRequested.emit("image"))
         image_menu.addActions([self.image_file_action, self.image_frame_action])
         self.tiles["image"].setMenu(image_menu)
@@ -130,7 +130,7 @@ class InsertPanel(QWidget):
         ThemeManager.instance().themeChanged.connect(self._refresh_menu_icons)
 
         layout.addSpacing(SPACE["xl"] - 4)
-        layout.addWidget(label("명단 항목", "strong"))
+        layout.addWidget(label("목록 항목", "strong"))
         layout.addSpacing(SPACE["xs"])
         self._compact = False
         self.fields_hint = label("", "hint", wrap=True)
@@ -139,7 +139,7 @@ class InsertPanel(QWidget):
         self._chip_host = ChipBox()
         self._chip_flow = self._chip_host.flow
         layout.addWidget(self._chip_host)
-        self.list_link = LinkButton("명단 넣으러 가기")
+        self.list_link = LinkButton("목록 넣으러 가기")
         self.list_link.clicked.connect(self.listPageRequested)
         self._link_row = link_row(self.list_link)
         layout.addSpacing(SPACE["xs"])
@@ -171,15 +171,15 @@ class InsertPanel(QWidget):
         self.chips = []
         self._has_list = columns is not None
         if columns is None:
-            self.fields_hint.setText("명단을 넣으면 여기에 항목이 나타납니다. 아래는 예시입니다.")
+            self.fields_hint.setText("목록을 넣으면 여기에 항목이 나타납니다. 아래는 예시입니다.")
             for name in EXAMPLE_FIELDS:
                 chip = ListFieldChip(name, "image" if name == "사진" else "text")
                 chip.setEnabled(False)
-                chip.setToolTip("명단을 넣으면 쓸 수 있습니다")
+                chip.setToolTip("목록을 넣으면 쓸 수 있습니다")
                 self._add_chip(chip)
             self._link_row.setVisible(True)
         elif not columns:
-            self.fields_hint.setText("열린 명단에 항목이 없습니다. 명단 화면에서 항목을 추가하세요.")
+            self.fields_hint.setText("열린 목록에 항목이 없습니다. 목록 화면에서 항목을 추가하세요.")
             self._link_row.setVisible(True)
         else:
             self.fields_hint.setText("")

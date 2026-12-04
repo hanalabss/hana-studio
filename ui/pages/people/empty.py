@@ -133,7 +133,7 @@ class EmptyView(QWidget):
         zone.addWidget(self.heading)
         zone.addSpacing(SPACE["sm"])
         self.guidance = label(
-            "한 줄에 한 명씩 적힌 파일이면 됩니다. 한 줄이 카드 한 장이 됩니다.\n원래 파일은 고치지 않습니다.",
+            "한 줄이 카드 한 장이 됩니다. 사람 명단이든 상품·캐릭터 목록이든 됩니다.\n원래 파일은 고치지 않습니다.",
             "secondary")
         self.guidance.setAlignment(Qt.AlignHCenter)
         zone.addWidget(self.guidance)
@@ -170,7 +170,7 @@ class EmptyView(QWidget):
         recent = QVBoxLayout(self.recent_box)
         recent.setContentsMargins(0, SPACE["sm"], 0, 0)
         recent.setSpacing(2)
-        recent.addWidget(label("최근에 쓴 명단", "label"))
+        recent.addWidget(label("최근에 쓴 목록", "label"))
         self._recent_rows = QVBoxLayout()
         self._recent_rows.setSpacing(0)
         recent.addLayout(self._recent_rows)
@@ -207,11 +207,11 @@ class EmptyView(QWidget):
             row.addWidget(name)
             when = f"{item.modified.month}월 {item.modified.day}일에 고침"
             if item.beside_design:
-                when = f"이 카드와 같이 쓰던 명단, {when}"
+                when = f"이 카드와 같이 쓰던 목록, {when}"
             row.addWidget(label(when, "muted"))
             row.addStretch(1)
             button = QuietButton("열기", "sm", accent=True)
-            button.setAccessibleName(f"{item.name} 명단 열기")
+            button.setAccessibleName(f"{item.name} 목록 열기")
             button.setToolTip(item.path)
             button.clicked.connect(lambda _checked=False, path=item.path: self.openRequested.emit(path))
             row.addWidget(button)

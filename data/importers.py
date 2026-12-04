@@ -411,7 +411,7 @@ def preview_access(path: str | Path, sheet: str | None = None, has_header: bool 
     table, tables, columns, rows = read_table(path, sheet)
     numbered = [(index + 2, cells) for index, cells in enumerate(rows)]
     if not numbered:
-        raise DataError(f"'{table}' 표에 사람이 없습니다.")
+        raise DataError(f"'{table}' 표가 비어 있습니다.")
     return _build_preview(numbered, True, columns, path=str(path), kind="access", encoding=None,
                           delimiter=None, sheet=table, sheets=tables)
 

@@ -83,7 +83,7 @@ def build_main_window(is_admin: bool = False, *, services=None, start_services: 
     printing.otherImageRequested.connect(print_another_image)
 
     shell.register_page(PAGE_DESIGN, design, "디자인", "design", step_label="카드 꾸미기")
-    shell.register_page(PAGE_LIST, people, "명단", "people", step_label="명단 넣기")
+    shell.register_page(PAGE_LIST, people, "목록", "people", step_label="목록 넣기")
     shell.register_page(PAGE_PRINT, printing, "인쇄", "print", step_label="인쇄하기")
     shell.register_page(PAGE_HISTORY, history, "기록", "history")
     shell.register_page(PAGE_PRINTER, PrinterPage(services), "프린터", "printer")

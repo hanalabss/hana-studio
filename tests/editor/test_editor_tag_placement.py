@@ -115,7 +115,7 @@ def test_selected_bound_item_tag_avoids_the_item_above(editor):
 
     controller.select([lower.id])
     text, where, rect = view.selection_tag()
-    assert text == "명단: 직급"
+    assert text == "목록: 직급"
     assert where == "below"
     assert not rect.intersects(_view_rect(view, upper))
     assert rect.top() > _view_rect(view, lower).bottom()
@@ -138,12 +138,12 @@ def test_tag_lists_every_column_and_goes_inside_a_tall_photo(editor):
 
     controller.select([photo.id])
     text, where, rect = view.selection_tag()
-    assert (text, where) == ("명단: 사진", "inside")
+    assert (text, where) == ("목록: 사진", "inside")
     assert _view_rect(view, photo).contains(rect)
     assert not rect.intersects(_view_rect(view, title)) and not rect.intersects(_view_rect(view, caption))
 
     controller.select([caption.id])
-    assert view.selection_tag()[0] == "명단: 부서, 직급"
+    assert view.selection_tag()[0] == "목록: 부서, 직급"
 
 
 def test_tag_is_painted_where_the_layout_says(editor):

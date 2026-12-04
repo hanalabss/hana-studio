@@ -1,4 +1,4 @@
-"""인쇄 기록에 그때의 사람 이름과 명단을 함께 남긴다. 예전 기록 파일은 그대로 열린다."""
+"""인쇄 기록에 그때의 사람 이름과 목록을 함께 남긴다. 예전 기록 파일은 그대로 열린다."""
 import sqlite3
 
 from printer.base import PrinterDevice
@@ -52,12 +52,12 @@ def test_names_and_list_identity_are_stored_and_searchable(tmp_path):
     assert history.set_card_name(job_id, 1, "강민서") == 1
     assert history.set_card_name(job_id, 2, "고은채") == 1
     assert history.set_card_name(job_id, 9, "없는 카드") == 0
-    history.set_job_list(job_id, "abc123", "신입사원_명단")
+    history.set_job_list(job_id, "abc123", "신입사원_목록")
     other = history.start_job("방문증", None, 1)
     history.record_card(other, 1, "success")
 
     job = history.get_job(job_id)
-    assert (job.list_id, job.list_name) == ("abc123", "신입사원_명단")
+    assert (job.list_id, job.list_name) == ("abc123", "신입사원_목록")
     assert [card.record_name for card in history.list_cards(job_id)] == ["강민서", "고은채"]
     assert history.list_cards(other)[0].record_name is None
     assert [found.id for found in history.list_jobs(search="은채")] == [job_id]

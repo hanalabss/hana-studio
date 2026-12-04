@@ -1,4 +1,4 @@
-"""처음 쓰는 사람이 가는 길 그대로: 모양 고르기 → 명단 가져오기 → 인쇄 → 기록. 조립된 창 전체로 확인한다."""
+"""처음 쓰는 사람이 가는 길 그대로: 모양 고르기 → 목록 가져오기 → 인쇄 → 기록. 조립된 창 전체로 확인한다."""
 from app_helpers import *  # noqa: F401,F403
 from app_helpers import (
     MISSING_PHOTO, PEOPLE, click, fake_library, id_of, journey_to_print, names_in, print_page_ready,
@@ -13,7 +13,7 @@ PRINTABLE = [name for name, *_ in PEOPLE if name not in MISSING_PHOTO]
 
 
 def _exclude_missing_and_start(app, page):
-    """"사진 없는 2명 빼고 인쇄" → 알아 둘 것이 있으면 읽었다고 체크 → 인쇄 시작."""
+    """"사진 없는 2장 빼고 인쇄" → 알아 둘 것이 있으면 읽었다고 체크 → 인쇄 시작."""
     finding = page.ready.finding("missing_photo")
     assert finding is not None and finding.problem.blocking
     click(finding.button("exclude"))
@@ -45,23 +45,23 @@ def test_happy_path_from_template_to_history(app_env, app_window, people_csv, ph
 
     # 인쇄 화면: 8명, 사진 없는 2명이 막고 있다
     assert page.mode() == "checked"
-    assert page.ready.mode_buttons["checked"].text() == "선택한 8명"
+    assert page.ready.mode_buttons["checked"].text() == "선택한 8장"
     assert page.ready.start_button.text() == "8장 인쇄 시작" and not page.ready.start_button.isEnabled()
     finding = page.ready.finding("missing_photo")
-    assert "사진이 없는 사람이 2명" in finding.text() and "문서윤" in finding.text() and "서지안" in finding.text()
-    assert finding.button("exclude").text() == "사진 없는 2명 빼고 인쇄"
+    assert "사진이 없는 카드가 2장" in finding.text() and "문서윤" in finding.text() and "서지안" in finding.text()
+    assert finding.button("exclude").text() == "사진 없는 2장 빼고 인쇄"
     for word in ("레코드", "열을", "' 열"):
         assert all(word not in row.text() for row in page.ready.finding_rows), word
 
     _exclude_missing_and_start(app, page)
-    assert page.run.title.text() == "이번에 뽑는 6명"
+    assert page.run.title.text() == "이번에 뽑는 6장"
     wait_done(app, page)
 
     assert [page.run.row_state(i) for i in range(6)] == [ROW_SUCCESS] * 6
     assert page.run.summary_headline.text() == "6장을 모두 뽑았습니다"
     assert fake_library("rtai").printed_cards == 6
 
-    # 명단: 그 6명만 뽑은 것으로 보인다
+    # 목록: 그 6명만 뽑은 것으로 보인다
     printed = {r["이름"] for r in store.rows() if r["_printed"]}
     assert printed == set(PRINTABLE)
     people = window.page("list")
@@ -89,7 +89,7 @@ def test_happy_path_from_template_to_history(app_env, app_window, people_csv, ph
     assert page.state() == STATE_READY
     page.set_mode("unprinted")
     pump(app, 30)
-    assert page.ready.mode_buttons["unprinted"].text() == "아직 안 뽑은 2명 모두"
+    assert page.ready.mode_buttons["unprinted"].text() == "아직 안 뽑은 2장 모두"
     left = {store.get(i)["이름"] for i in page.target_ids()}
     assert left == set(MISSING_PHOTO)
 

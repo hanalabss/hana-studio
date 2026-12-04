@@ -1,4 +1,4 @@
-"""다눌처럼 엑셀에서 복사한 것을 명단에 붙여 넣기."""
+"""다눌처럼 엑셀에서 복사한 것을 목록에 붙여 넣기."""
 
 from data.clipboard import copy_rows, looks_like_header, parse_tsv, paste_grid, to_tsv, undo_paste
 from data.store import DataStore

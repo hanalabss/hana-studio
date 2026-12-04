@@ -73,7 +73,7 @@ def photo_dir(tmp_path):
 
 @pytest.fixture
 def store(tmp_path, photo_dir):
-    """CSV를 가져온 명단 5명. 사진 열은 photo_dir를 가리킨다."""
+    """CSV를 가져온 목록 5명. 사진 열은 photo_dir를 가리킨다."""
     csv_path = tmp_path / "people.csv"
     csv_path.write_text(PEOPLE_CSV, encoding="utf-8-sig")
     with DataStore(tmp_path / "people.hsdata") as opened:

@@ -191,10 +191,10 @@ def test_apply_same_adjustment_to_everyone(page, workspace, monkeypatch):
     panel.adjust_toggle.click()
     panel.zoom_slider.setValue(150)
     panel.apply_all_button.click()
-    assert "8명 모두" in asked[0]
+    assert "8줄 모두" in asked[0]
     store = workspace.store
     assert all(store.get_photo_adjustment(i, "사진").zoom == 1.5 for i in store.ids())
-    assert page.last_toast().text() == "8명의 사진을 같은 크기와 위치로 맞췄습니다."
+    assert page.last_toast().text() == "8줄의 사진을 같은 크기와 위치로 맞췄습니다."
 
 
 def test_no_photo_means_nothing_to_adjust(page, workspace):

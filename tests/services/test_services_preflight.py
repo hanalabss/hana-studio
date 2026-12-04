@@ -22,7 +22,7 @@ def test_clean_job_has_no_findings(store, document, rtai_device):
     assert report.findings == [] and report.ok and report.cards == 5
 
 
-# ── 명단 ────────────────────────────────────────────────────────────────────
+# ── 목록 ────────────────────────────────────────────────────────────────────
 def test_field_bound_to_a_missing_column(store, simple_document):
     side = simple_document.side("front")
     title = side.add_item(TextItem(name="직함", x=5, y=20, w=40, h=8, source=ColumnSource(column="직함")))
@@ -46,7 +46,7 @@ def test_hidden_or_non_printing_items_are_not_checked(store, simple_document):
 def test_design_needing_data_without_a_list(simple_document):
     report = preflight.check(simple_document, None)
     assert only(report, "no_data").severity == ERROR
-    assert "명단" in only(report, "no_data").message
+    assert "목록" in only(report, "no_data").message
 
 
 def test_empty_selection(store, simple_document):
@@ -69,7 +69,7 @@ def test_missing_photos_are_counted_and_named(store, simple_document):
     finding = only(report, "missing_photo")
     assert finding.severity == ERROR
     assert finding.record_ids == [ids[1], ids[3]]
-    assert "2명" in finding.message and "이영희" in finding.message and "최지우" in finding.message
+    assert "2장" in finding.message and "이영희" in finding.message and "최지우" in finding.message
     assert finding.item_ids == [simple_document.side("front").items[1].id]
     assert report.error_record_ids() == [ids[1], ids[3]]
     # 문제 있는 사람을 빼면 통과한다.
@@ -81,7 +81,7 @@ def test_long_name_lists_are_abbreviated(store, simple_document):
     for record_id in store.ids():
         store.update(record_id, {"사진": ""})
     message = only(preflight.check(simple_document, store), "missing_photo").message
-    assert "5명" in message and "김철수, 이영희, 박민수 외 2명" in message
+    assert "5장" in message and "김철수, 이영희, 박민수 외 2장" in message
 
 
 def test_only_selected_records_are_checked(store, simple_document):
@@ -96,7 +96,7 @@ def test_empty_required_values_are_a_warning(store, simple_document):
     report = preflight.check(simple_document, store)
     finding = only(report, "empty_value")
     assert finding.severity == WARNING and report.ok
-    assert finding.record_ids == [ids[2]] and "'이름'" in finding.message and "1명" in finding.message
+    assert finding.record_ids == [ids[2]] and "'이름'" in finding.message and "1장" in finding.message
     assert finding.item_ids == [simple_document.side("front").items[0].id]
 
 
@@ -115,7 +115,7 @@ def test_invalid_barcode_data_per_record(store, simple_document):
     finding = only(report, "invalid_barcode")
     assert finding.severity == ERROR
     assert finding.record_ids == [ids[0], ids[4]] and finding.item_ids == [item.id]
-    assert "2명" in finding.message and "김철수" in finding.message and "쓸 수 없는 문자" in finding.message
+    assert "2장" in finding.message and "김철수" in finding.message and "쓸 수 없는 문자" in finding.message
     assert finding.side == "front"
 
 

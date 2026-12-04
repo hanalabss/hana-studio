@@ -43,7 +43,7 @@ def test_header_names_the_item_and_delete_button_removes_it(editor, workspace, p
     workspace.set_store(people_store)
     item = editor.add_field("이름")
     assert editor.inspector.title_label.text() == "글자"
-    assert "사람마다 바뀌는 칸" in editor.inspector.subtitle_label.text()
+    assert "줄마다 바뀌는 칸" in editor.inspector.subtitle_label.text()
     editor.inspector.delete_button.click()
     assert editor.controller.item(item.id) is None
     assert editor.inspector.current_section() == "card"
@@ -159,7 +159,7 @@ def test_column_mode_without_list_uses_placeholder_column(editor):
     section = editor.inspector.text
     section.mode_control.set_current("column")
     assert item.source == ColumnSource(column="이름")
-    assert "명단을 넣으면" in section.column_hint.text()
+    assert "목록을 넣으면" in section.column_hint.text()
 
 
 def test_missing_column_is_flagged(editor, workspace, people_store):
@@ -168,7 +168,7 @@ def test_missing_column_is_flagged(editor, workspace, people_store):
     editor.controller.set_source(item.id, ColumnSource(column="학번"))
     section = editor.inspector.text
     assert section.column_combo.column() == "학번"
-    assert "(명단에 없음)" in section.column_combo.currentText()
+    assert "(목록에 없음)" in section.column_combo.currentText()
     assert "'학번'" in section.column_hint.text()
 
 
@@ -288,7 +288,7 @@ def test_image_binding_to_list_photo_column(editor, workspace, people_store):
     assert section.column_box.isVisible() and not section.file_box.isVisible()
     assert [section.column_combo.itemData(i) for i in range(section.column_combo.count())] == ["사진"]
     assert not section.remove_button.isEnabled()
-    assert "명단 사진은" in section.cutout_hint.text()
+    assert "목록 사진은" in section.cutout_hint.text()
 
     section.source_control.set_current("file")
     assert item.source is None
@@ -423,7 +423,7 @@ def test_bound_barcode_validates_against_previewed_person(editor, workspace, peo
     workspace.set_store(people_store)
     item = editor.add_field("이름", "barcode")
     section = editor.inspector.code
-    assert not section.validation.isVisible()          # 명단을 보지 않을 때는 예시 값으로 본다
+    assert not section.validation.isVisible()          # 목록을 보지 않을 때는 예시 값으로 본다
     workspace.set_current_record(people_store.ids()[0])
     assert section.validation.isVisible()              # 한글 이름은 Code 128에 담을 수 없다
     assert item.source == ColumnSource(column="이름")

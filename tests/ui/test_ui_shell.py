@@ -38,9 +38,9 @@ def test_shell_has_all_pages_and_starts_on_design(shell):
     assert shell.nav.page_ids() == shell.page_ids()
     assert shell.nav.current() == PAGE_DESIGN
     assert [shell.nav.button(p).text() for p in shell.page_ids()] == [
-        "디자인", "명단", "인쇄", "기록", "프린터", "설정"]
+        "디자인", "목록", "인쇄", "기록", "프린터", "설정"]
     assert shell.guide.step_ids() == [PAGE_DESIGN, PAGE_LIST, PAGE_PRINT]
-    assert [shell.guide.pill(p).text() for p in shell.guide.step_ids()] == ["카드 꾸미기", "명단 넣기", "인쇄하기"]
+    assert [shell.guide.pill(p).text() for p in shell.guide.step_ids()] == ["카드 꾸미기", "목록 넣기", "인쇄하기"]
     assert shell.top_bar.isVisible() and shell.nav.isVisible() and shell.guide.isVisible()
 
 
@@ -77,7 +77,7 @@ def test_navigate_switches_page_and_calls_hooks(shell, spy):
     assert shell.nav.current() == PAGE_LIST
     assert (design.leave_count, people.enter_count) == (1, 1)
     assert changed.calls == [(PAGE_LIST,)]
-    assert "명단" in shell.windowTitle() and "hanaStudio" in shell.windowTitle()
+    assert "목록" in shell.windowTitle() and "hanaStudio" in shell.windowTitle()
 
     assert shell.navigate(PAGE_LIST) is True
     assert people.enter_count == 1 and len(changed) == 1, "같은 화면으로 다시 가면 아무 일도 없다"
@@ -104,7 +104,7 @@ def test_keyboard_shortcuts_navigate(shell, qapp, key, page_id):
 
 
 def test_rail_tooltips_teach_the_shortcuts(shell):
-    assert shell.nav.button(PAGE_LIST).toolTip() == "명단 (Ctrl+2)"
+    assert shell.nav.button(PAGE_LIST).toolTip() == "목록 (Ctrl+2)"
     assert shell.nav.button(PAGE_SETTINGS).toolTip() == "설정 (Ctrl+,)"
     assert shell.nav.button(PAGE_PRINTER).toolTip() == "프린터"
 
@@ -219,9 +219,9 @@ def test_settings_page_controls_guide_and_theme(shell, theme_manager):
 
 def test_footer_shows_next_step_action(shell, qapp):
     assert shell.footer.isVisible()
-    assert labels(shell.footer_buttons()) == ["다음: 명단 넣기"]
+    assert labels(shell.footer_buttons()) == ["다음: 목록 넣기"]
     assert shell.footer_buttons()[0].variant() == "primary"
-    assert shell.footer_hint_text() == "카드를 다 꾸미면 명단을 넣습니다."
+    assert shell.footer_hint_text() == "카드를 다 꾸미면 목록을 넣습니다."
 
     QTest.mouseClick(shell.footer_buttons()[0], Qt.LeftButton)
     assert shell.current_page_id() == PAGE_LIST
@@ -247,11 +247,11 @@ def test_footer_updates_when_page_changes_its_actions(shell):
 
     page.set_footer_hint("12명을 뽑습니다.")
     page.set_footer_actions([
-        FooterAction("이전: 명단 넣기", lambda: hits.append("back"), "secondary"),
+        FooterAction("이전: 목록 넣기", lambda: hits.append("back"), "secondary"),
         FooterAction("12장 인쇄 시작", lambda: hits.append("print"), enabled=False, tooltip="프린터를 먼저 연결하세요"),
     ])
     assert shell.footer.isVisible()
-    assert labels(shell.footer_buttons()) == ["이전: 명단 넣기", "12장 인쇄 시작"]
+    assert labels(shell.footer_buttons()) == ["이전: 목록 넣기", "12장 인쇄 시작"]
     start = shell.footer_buttons()[1]
     assert not start.isEnabled() and start.toolTip() == "프린터를 먼저 연결하세요"
     QTest.mouseClick(start, Qt.LeftButton)
@@ -260,7 +260,7 @@ def test_footer_updates_when_page_changes_its_actions(shell):
 
     shell.navigate(PAGE_DESIGN)
     page.set_footer_actions([])
-    assert labels(shell.footer_buttons()) == ["다음: 명단 넣기"], "보이지 않는 화면의 변경은 아래 줄을 건드리지 않는다"
+    assert labels(shell.footer_buttons()) == ["다음: 목록 넣기"], "보이지 않는 화면의 변경은 아래 줄을 건드리지 않는다"
 
 
 # ------------------------------------------------------------------ 화면 등록
@@ -294,7 +294,7 @@ def test_registering_same_id_replaces_the_page(shell):
     count = shell.stack.count()
     old = shell.page(PAGE_DESIGN)
     new = PlaceholderPage("디자인", "새 편집 화면", "실제 화면이 들어왔습니다. 여기에 카드를 꾸밉니다.", "design")
-    new.set_footer_actions([FooterAction("다음: 명단 넣기", lambda: shell.navigate(PAGE_LIST))])
+    new.set_footer_actions([FooterAction("다음: 목록 넣기", lambda: shell.navigate(PAGE_LIST))])
     shell.register_page(PAGE_DESIGN, new, "디자인", "design", step_label="카드 꾸미기")
 
     assert shell.page(PAGE_DESIGN) is new and shell.stack.count() == count
@@ -304,7 +304,7 @@ def test_registering_same_id_replaces_the_page(shell):
     assert shell.nav.page_ids().count(PAGE_DESIGN) == 1
     assert shell.guide.step_ids() == [PAGE_DESIGN, PAGE_LIST, PAGE_PRINT]
     assert shell.page_ids()[0] == PAGE_DESIGN
-    assert labels(shell.footer_buttons()) == ["다음: 명단 넣기"]
+    assert labels(shell.footer_buttons()) == ["다음: 목록 넣기"]
 
 
 # ------------------------------------------------------------------ 위쪽 줄

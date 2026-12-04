@@ -56,7 +56,7 @@ class TextSection(Section):
 
         # ---- 내용 ----
         self.mode_control = SegmentedControl(
-            [("fixed", "직접 입력"), ("column", "명단 항목"), ("auto", "날짜·번호")], stretch=True)
+            [("fixed", "직접 입력"), ("column", "목록 항목"), ("auto", "날짜·번호")], stretch=True)
         self.mode_control.currentChanged.connect(self.set_mode)
         self.mode_pages: list[QWidget] = []
 
@@ -69,7 +69,7 @@ class TextSection(Section):
         self.mode_pages.append(self._page(self.text_edit))
 
         self.column_combo = ColumnCombo()
-        self.column_combo.setAccessibleName("보여 줄 명단 항목")
+        self.column_combo.setAccessibleName("보여 줄 목록 항목")
         self.column_combo.activated.connect(self._on_column)
         self.column_hint = label("", "hint", wrap=True)
         self.concat_button = LinkButton("여러 항목 이어 붙이기")
@@ -158,7 +158,7 @@ class TextSection(Section):
         self.column.addWidget(group("맞춤", self.align_control))
 
         self.shrink_check = QCheckBox("길면 글자를 줄여 맞춤")
-        self.shrink_check.setToolTip("이름이 긴 사람도 칸 밖으로 넘치지 않게 글자를 알아서 줄입니다")
+        self.shrink_check.setToolTip("내용이 길어도 칸 밖으로 넘치지 않게 글자를 알아서 줄입니다")
         self.shrink_check.toggled.connect(lambda on: self.edit({"auto_shrink": on}))
         self.column.addWidget(self.shrink_check)
 
@@ -248,9 +248,9 @@ class TextSection(Section):
             self.column_combo.set_columns(self._text_columns(), source.column, has_list)
             missing = [source.column] if has_list and source.column not in self._text_columns() else []
         if not has_list:
-            self.column_hint.setText("명단을 넣으면 사람마다 실제 내용으로 바뀝니다.")
+            self.column_hint.setText("목록을 넣으면 줄마다 실제 내용으로 바뀝니다.")
         elif missing:
-            self.column_hint.setText(f"열린 명단에 '{', '.join(missing)}' 항목이 없습니다. 다른 항목을 고르세요.")
+            self.column_hint.setText(f"열린 목록에 '{', '.join(missing)}' 항목이 없습니다. 다른 항목을 고르세요.")
         else:
             self.column_hint.setText("")
         self.column_hint.setVisible(bool(self.column_hint.text()))

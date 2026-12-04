@@ -382,7 +382,7 @@ def test_bound_photo_explains_why_it_cannot_be_cut_out(editor, workspace, people
     assert item.source is not None
     assert not section.remove_button.isEnabled() and not section.method_box.isVisible()
     hint = section.cutout_hint.text()
-    assert "명단 사진은" in hint and "PNG" in hint
+    assert "목록 사진은" in hint and "PNG" in hint
 
 
 def test_replacing_the_image_drops_the_cutout_and_its_settings(logo_editor, qapp, tmp_path):

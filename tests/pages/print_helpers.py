@@ -141,7 +141,7 @@ def document():
 
 @pytest.fixture
 def workspace(qapp, store, document):
-    """사원증 디자인과 5명 명단이 열린 작업 상태."""
+    """사원증 디자인과 5명 목록이 열린 작업 상태."""
     from ui.pages.workspace import Workspace
 
     ws = Workspace()

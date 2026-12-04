@@ -129,7 +129,7 @@ class DataStore:
             self._migrate()
         except sqlite3.Error as exc:
             self.close()
-            raise DataError(f"명단 파일을 열 수 없습니다: {self.path}") from exc
+            raise DataError(f"목록 파일을 열 수 없습니다: {self.path}") from exc
         except DataError:
             self.close()
             raise
@@ -161,7 +161,7 @@ class DataStore:
     @property
     def _db(self) -> sqlite3.Connection:
         if self._conn is None:
-            raise DataError("명단 파일이 닫혀 있습니다.")
+            raise DataError("목록 파일이 닫혀 있습니다.")
         return self._conn
 
     def list_id(self) -> str:
@@ -186,7 +186,7 @@ class DataStore:
         target = len(MIGRATIONS)
         if current > target:
             raise DataError(
-                "이 명단 파일은 더 최신 버전의 프로그램에서 만들어졌습니다. 프로그램을 업데이트한 뒤 다시 열어 주세요."
+                "이 목록 파일은 더 최신 버전의 프로그램에서 만들어졌습니다. 프로그램을 업데이트한 뒤 다시 열어 주세요."
             )
         for version in range(current, target):
             with self.transaction():
@@ -596,7 +596,7 @@ class DataStore:
             column_id = self.column(column).id
             zoom, x, y = self._check_adjustment(adjustment)
             if self._db.execute("SELECT 1 FROM records WHERE id = ?", (int(record_id),)).fetchone() is None:
-                raise DataError("그 사람을 명단에서 찾을 수 없습니다.")
+                raise DataError("그 줄을 목록에서 찾을 수 없습니다.")
             self._db.execute(
                 "INSERT OR REPLACE INTO photo_adjust (record_id, column_id, zoom, offset_x, offset_y)"
                 " VALUES (?, ?, ?, ?, ?)",

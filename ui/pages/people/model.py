@@ -310,7 +310,7 @@ class PeopleTableModel(QAbstractTableModel):
         if role == SpecRole:
             return spec
         if role == Qt.AccessibleTextRole and spec.kind == KIND_CHECK:
-            return "보이는 사람 모두 선택"
+            return "보이는 줄 모두 선택"
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole):
@@ -328,7 +328,7 @@ class PeopleTableModel(QAbstractTableModel):
             if role == Qt.CheckStateRole:
                 return Qt.Checked if record["_id"] in self._checked else Qt.Unchecked
             if role == Qt.AccessibleTextRole:
-                return "인쇄할 사람으로 선택"
+                return "인쇄할 줄로 선택"
             return None
         if spec.kind == KIND_STATUS:
             if role in (Qt.DisplayRole, Qt.ToolTipRole):

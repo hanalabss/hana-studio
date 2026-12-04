@@ -1,4 +1,4 @@
-"""PrintService: 명단 → 디자인 → 프린터까지 한 번에. 가짜 프린터로 끝까지 돌린다."""
+"""PrintService: 목록 → 디자인 → 프린터까지 한 번에. 가짜 프린터로 끝까지 돌린다."""
 import os
 
 import pytest
@@ -109,9 +109,9 @@ def test_design_without_binding_prints_n_copies(app, rtai_device, rtai_lib, serv
 def test_start_refuses_impossible_requests(store, document, rtai_device, service):
     with pytest.raises(PrintServiceError, match="프린터"):
         service.start(document, store, None, None)
-    with pytest.raises(PrintServiceError, match="명단"):
+    with pytest.raises(PrintServiceError, match="목록"):
         service.start(document, None, [1, 2], rtai_device)
-    with pytest.raises(PrintServiceError, match="뽑을 사람이 없습니다"):
+    with pytest.raises(PrintServiceError, match="뽑을 카드가 없습니다"):
         service.start(document, store, [], rtai_device)
     with pytest.raises(PrintServiceError):
         service.start(document, store, PrintSelection.ranges("9-12"), rtai_device)
@@ -214,7 +214,7 @@ def test_render_failure_fails_that_card_only(app, store, simple_document, stub_d
     store.delete([ids[1]])
     wait_until(app, lambda: recorder.finished)
     assert [c.status for c in recorder.cards] == [CARD_SUCCESS, CARD_FAILED, CARD_SUCCESS]
-    assert "지워진 사람" in recorder.cards[1].message
+    assert "지워진 줄" in recorder.cards[1].message
     assert stub.printed == [ids[0], ids[2]]
     assert handle.summary.failed_record_ids == [ids[1]]
 
@@ -315,7 +315,7 @@ def test_rendering_is_lazy_and_bounded(app, store, simple_document, stub_device,
     stub = make_stub(gate_on=1)
     options = PrintOptions(copies=1)
     ids = store.ids() * 1
-    for _ in range(3):                                   # 20명으로 늘린다
+    for _ in range(3):                                   # 20장으로 늘린다
         for record in store.rows()[:5]:
             store.insert({"이름": record["이름"], "사번": record["사번"], "사진": record["사진"]})
     ids = store.ids()

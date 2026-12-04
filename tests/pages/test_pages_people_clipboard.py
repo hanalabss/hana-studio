@@ -1,4 +1,4 @@
-"""명단 화면의 Ctrl+C / Ctrl+V (다눌과 같은 엑셀 붙여 넣기)."""
+"""목록 화면의 Ctrl+C / Ctrl+V (다눌과 같은 엑셀 붙여 넣기)."""
 
 from people_helpers import *  # noqa: F401,F403
 from people_helpers import PEOPLE, pump

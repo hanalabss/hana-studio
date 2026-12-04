@@ -144,13 +144,13 @@ class FolderAutoPrinter(QObject):
             raise AutoPrintError("인쇄할 디자인 파일이 없습니다. 디자인을 다시 골라 주세요.")
         document = self._load_design(design_path)
         if not design_columns(document):
-            raise AutoPrintError("이 디자인에는 명단과 이어진 칸이 없습니다. "
-                                 "이름·사번처럼 명단 항목을 쓰는 디자인을 골라 주세요.")
+            raise AutoPrintError("이 디자인에는 목록과 이어진 칸이 없습니다. "
+                                 "이름·사번처럼 목록 항목을 쓰는 디자인을 골라 주세요.")
         self._folder, self._design = folder, design_path
         self._ignored = {p.name for p in self._candidates()}
         self._sizes.clear()
         self._timer.start()
-        self._set_status(f"'{folder.name}' 폴더를 보고 있습니다. 명단 파일을 넣으면 인쇄합니다.")
+        self._set_status(f"'{folder.name}' 폴더를 보고 있습니다. 목록 파일을 넣으면 인쇄합니다.")
         self.runningChanged.emit(True)
 
     def stop(self) -> None:
@@ -227,9 +227,9 @@ class FolderAutoPrinter(QObject):
             column_map = {column.name: column.name for column in preview.columns}
             result = import_into(store, preview, column_map)
             if result.inserted == 0:
-                raise AutoPrintError("파일에 인쇄할 사람이 없습니다.")
+                raise AutoPrintError("파일에 인쇄할 줄이 없습니다.")
             if not needs_records(document):
-                raise AutoPrintError("이 디자인은 명단을 쓰지 않습니다.")
+                raise AutoPrintError("이 디자인은 목록을 쓰지 않습니다.")
             options = dataclasses.replace(self._options(), job_name=f"자동 인쇄 · {path.name}")
             handle = self._printing.start(document, store, None, self._device(), options)
         except Exception as exc:

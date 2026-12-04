@@ -344,7 +344,7 @@ class PeopleTable(Rethemed, QTableView):
         self.setCornerButtonEnabled(False)
         self.setStyleSheet("QTableView { border: 0; background: transparent; }")
         self.verticalScrollBar().setStyleSheet(f"QScrollBar:vertical {{ margin-top: {HEADER_HEIGHT + 2}px; }}")
-        self.setAccessibleName("명단")
+        self.setAccessibleName("목록")
 
         self._delegate = CellDelegate(self)
         self._delegate.photoPickRequested.connect(self.photoPickRequested)
