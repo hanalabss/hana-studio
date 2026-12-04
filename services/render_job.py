@@ -552,6 +552,7 @@ class RenderJob:
                         document, side_key, record, options.dpi, context,
                         design_mode=False, crop_bleed=False, strict=options.strict,
                         black_layer=bool(options.black_resin) and self.supports(CAP_BLACK_RESIN),
+                        photo_mask=any((options.brightness, options.contrast, options.saturation, options.gamma)),
                     )
                 except renderer.RenderError as exc:
                     raise RenderJobError(f"{spec.display_name}: {exc}") from exc
@@ -564,7 +565,7 @@ class RenderJob:
                 images = SideImages(
                     color_path=paths["color_path"], white_mask_path=paths["white_mask_path"],
                     uv_path=paths["uv_path"], black_path=paths["black_path"],
-                    orientation=paths["orientation"],
+                    orientation=paths["orientation"], photo_mask_path=paths["photo_mask_path"],
                 )
                 if side_key == "front":
                     card.front = images
@@ -607,7 +608,8 @@ class RenderJob:
         for side in (card.front, card.back):
             if side is None:
                 continue
-            for path in (side.color_path, side.white_mask_path, side.uv_path, side.black_path):
+            for path in (side.color_path, side.white_mask_path, side.uv_path, side.black_path,
+                         side.photo_mask_path):
                 if path:
                     try:
                         os.remove(path)

@@ -279,3 +279,69 @@ def test_real_dll_prints_the_gamma_adjusted_picture_brighter(real_printer, chart
         apply_gamma(image.convert("RGB"), 60).save(adjusted)
     base = render(real_printer, chart, (0, 0, 0))
     assert brightness_of(render(real_printer, str(adjusted), (0, 0, 0))) > brightness_of(base) + 5
+
+
+# ---------------------------------------------------------------- 색 조정은 사진에만
+@pytest.fixture
+def half_photo(tmp_path):
+    """왼쪽 절반만 사진인 그림과 그 마스크."""
+    source, mask = tmp_path / "card.png", tmp_path / "card_photo.png"
+    Image.new("RGB", (638, 1011), (120, 100, 90)).save(source)
+    area = Image.new("L", (638, 1011), 0)
+    area.paste(255, (0, 0, 319, 1011))
+    area.save(mask)
+    return SideImages(str(source), photo_mask_path=str(mask))
+
+
+def test_rtai_adjusts_only_the_photo_and_leaves_the_sdk_at_zero(adapter, r600_lib, half_photo, monkeypatch):
+    seen = {}
+    original = adapter._printer.draw_image
+
+    def spy(x, y, width, height, path, *args, **kwargs):
+        with Image.open(path) as image:
+            seen["photo"], seen["rest"] = image.getpixel((50, 500)), image.getpixel((600, 500))
+        return original(x, y, width, height, path, *args, **kwargs)
+
+    monkeypatch.setattr(adapter._printer, "draw_image", spy)
+    adapter.print_card(CardJob(front=half_photo, options={
+        "brightness": 30, "saturation": 40, "gamma": 20, "bleed_handled": True}))
+    assert seen["rest"] == (120, 100, 90), "사진이 아닌 곳은 그대로다"
+    assert seen["photo"][0] > 140
+    assert set(visual_calls(r600_lib)) == {(0, 0, 0)}, "SDK가 카드 전체를 또 바꾸면 안 된다"
+
+
+def test_smart_adjusts_only_the_photo(smart_lib, smart_device, half_photo):
+    adapter = SmartAdapter(lib=smart_lib)
+    adapter.connect(smart_device)
+    temp_files = []
+    path = adapter._prepare_image(half_photo.color_path, half_photo, False,
+                                  {"bleed_handled": True, "brightness": 40}, temp_files)
+    with Image.open(path) as image:
+        colors = {color for _, color in image.convert("RGB").getcolors(100000)}
+    for name in temp_files:
+        os.remove(name)
+    assert (120, 100, 90) in colors and (144, 120, 108) in colors
+
+
+def test_raising_saturation_keeps_gray_gray():
+    from printer.base import adjust_photo
+
+    gray = Image.new("RGB", (2, 2), (128, 128, 128))
+    assert adjust_photo(gray, saturation=50).getpixel((0, 0)) == (128, 128, 128)
+
+
+@needs_real_dll
+@pytest.mark.parametrize("params", [(50, 0, 0), (-50, 0, 0), (0, 50, 0), (0, -50, 0), (0, 0, 50), (0, 0, -50),
+                                    (0, 0, 100), (30, 20, 40)])
+def test_our_photo_adjustment_matches_the_real_dll(real_printer, tmp_path, params):
+    """지금까지 쓰던 설정값이 사진에서 같은 색으로 나와야 한다."""
+    from printer.base import adjust_photo
+
+    for color in ((200, 120, 60), (60, 90, 160), (230, 180, 150), (120, 40, 40)):
+        source = tmp_path / "flat.png"
+        flat = Image.new("RGB", (638, 1011), color)
+        flat.save(source)
+        sdk = render(real_printer, str(source), params)
+        expected = sdk.getpixel((sdk.width // 2, sdk.height // 2))
+        ours = adjust_photo(flat, *params).getpixel((300, 500))
+        assert max(abs(a - b) for a, b in zip(ours, expected)) <= 4, (color, params, ours, expected)

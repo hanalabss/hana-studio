@@ -20,7 +20,7 @@ from .base import (
     STAGE_MAGNETIC, STAGE_PREPARE, STAGE_PRINT, STAGE_PRINT_BACK, STAGE_PRINT_FRONT, STAGE_SETUP,
     STAGE_UNKNOWN, UNIT_CARDS, UNIT_UNKNOWN, CardJob, CardPrinter,
     MagneticTracks, NotSupported, PrinterDevice, PrinterError, PrinterStatus, ProgressCallback,
-    SideImages, color_adjust_from, density_adjust_from,
+    SideImages, color_adjust_from, density_adjust_from, only_photo,
 )
 
 log = logging.getLogger(__name__)
@@ -431,7 +431,7 @@ class SmartAdapter(CardPrinter):
                        adjust_color: bool = True, ink_mask: bool = False) -> str:
         """도련 제거 → 색 조정 → 문서 크기로 맞춤 → 위치 조정 → 세로형이면 회전해 BMP로 저장한다.
 
-        색 조정(밝기·명암·채도)은 색 그림에만 한다. 형광(UV) 그림은 그대로 둔다.
+        색 조정(밝기·명암·채도)은 색 그림의 사진 부분에만 한다. 형광(UV) 그림은 그대로 둔다.
         ink_mask: 흰색이 잉크인 마스크(검정 패널용)다. 흰 바탕에 검정으로 뒤집고, 크기를 맞춘 뒤
         회색 가장자리가 남지 않게 검정·흰색 둘로만 만든다(레진은 중간 농도가 없다).
 
@@ -453,7 +453,9 @@ class SmartAdapter(CardPrinter):
             image = ImageOps.invert(image.convert("L"))
         image = image.convert("RGB")
         if adjust_color:
-            image = adjust_image(image, *color_adjust_from(options))
+            values = color_adjust_from(options)
+            if any(values):
+                image = only_photo(adjust_image(image, *values), image, side.photo_mask_path)
         target = (doc_height, doc_width) if portrait else (doc_width, doc_height)
         if image.size != target:
             image = image.resize(target, Image.LANCZOS)

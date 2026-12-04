@@ -17,7 +17,7 @@ from typing import Any, Dict, Mapping, Optional, Set, Tuple, Union
 
 from .base import (
     CAP_BLACK_RESIN, CAP_CARD_MOVE, CAP_CONTACT_IC, CAP_COLOR_ADJUST, CAP_DUAL_SIDE, CAP_GAMMA_ADJUST, CAP_K_SPLIT, CAP_MAGNETIC, CAP_MIFARE,
-    CAP_POSITION_OFFSET, apply_gamma, color_adjust_from, gamma_adjust_from,
+    CAP_POSITION_OFFSET, adjust_photo, apply_gamma, color_adjust_from, gamma_adjust_from, only_photo,
     CAP_RIBBON_LEVEL, CAP_STATUS, CAP_UV, CAP_WHITE, FAMILY_RTAI, ORIENTATION_PORTRAIT,
     STAGE_BACK_IMAGE, STAGE_DONE, STAGE_EJECT, STAGE_FEED, STAGE_FRONT_IMAGE, STAGE_MAGNETIC, STAGE_MIFARE,
     STAGE_PRINT, STAGE_SETUP, STAGE_UNKNOWN, STAGE_WAIT, UNIT_UNKNOWN,
@@ -639,20 +639,23 @@ class RtaiAdapter(CardPrinter):
         except Exception as exc:
             log.warning("색 조정 값을 되돌리지 못했습니다: %s", exc)
 
-    def _gamma_adjusted(self, path: str, options: Mapping[str, Any]) -> str:
-        """중간 밝기(감마)를 적용한 그림 파일. 값이 0이면 원래 파일을 그대로 쓴다.
+    def _adjusted_color(self, side: SideImages, options: Mapping[str, Any]) -> str:
+        """색 조정을 적용한 그림 파일. 바꿀 것이 없으면 원래 파일을 그대로 쓴다.
 
-        SDK에 감마 함수가 없어서 SDK에 넘기기 전에 그림을 바꾼다. 회전 정보(EXIF)는 여기서 적용해 둔다.
+        중간 밝기(감마)는 SDK에 함수가 없고, SDK의 밝기·명암·채도는 카드 전체에만 적용된다. 그래서 사진 부분을
+        알면(photo_mask_path) 넷 다 여기서 사진에만 적용한다. 회전 정보(EXIF)도 여기서 적용해 둔다.
         """
+        path = side.color_path
         value = gamma_adjust_from(options)
-        if not value:
+        visual = color_adjust_from(options) if side.photo_mask_path else (0, 0, 0)
+        if not value and not any(visual):
             return path
         from PIL import Image, ImageOps
         from utils.safe_temp_path import create_safe_temp_file, get_cached_safe_temp_dir
 
         with Image.open(path) as source:
             image = ImageOps.exif_transpose(source).convert("RGB")
-        image = apply_gamma(image, value)
+        image = only_photo(adjust_photo(apply_gamma(image, value), *visual), image, side.photo_mask_path)
         temp_path = create_safe_temp_file(prefix="rtai_gamma", suffix=".png", dir=get_cached_safe_temp_dir())
         image.save(temp_path, "PNG")
         self._gamma_files.append(temp_path)
@@ -684,14 +687,15 @@ class RtaiAdapter(CardPrinter):
         else:
             printer.setup_canvas(side.orientation)
         # 색 조정은 SDK에 남는 값이라, 조정하지 않는 카드도 0을 넣어 앞 카드의 값을 지운다.
-        printer.set_image_visual_params(*color_adjust_from(options))
+        # 사진 부분을 알면 색 조정은 _adjusted_color가 사진에만 한다.
+        printer.set_image_visual_params(*((0, 0, 0) if side.photo_mask_path else color_adjust_from(options)))
         if side.white_mask_path:
             mask_path = sdk_white_mask(side.white_mask_path)
             if rotation:
                 printer.draw_watermark_rotated(x, y, width, height, mask_path, rotation)
             else:
                 printer.draw_watermark(x, y, width, height, mask_path)
-        color_path = self._gamma_adjusted(side.color_path, options)
+        color_path = self._adjusted_color(side, options)
         if side.black_path or self._add_mode_touched:
             # 검정 레이어를 한 번이라도 썼으면 SDK에 그 모드가 남으므로, 색 레이어 앞에서 항상 되돌린다.
             self._add_mode_touched = True

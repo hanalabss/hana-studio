@@ -68,7 +68,13 @@ def test_options_survive_a_save_and_load():
     assert PrintOptions.from_dict({}).saturation == 0, "예전 프로젝트 파일에는 값이 없다"
 
 
-def test_chosen_values_reach_the_printer(env, workspace, services, rtai_lib):
+def test_chosen_values_reach_the_printer(env, workspace, services, rtai_lib, monkeypatch):
+    from printer import rtai_adapter
+
+    used = []
+    original = rtai_adapter.adjust_photo
+    monkeypatch.setattr(rtai_adapter, "adjust_photo",
+                        lambda image, *values: (used.append(values), original(image, *values))[1])
     page = make_page(env, workspace, services)
     choices = page.choices().clone()
     choices.options.brightness, choices.options.saturation = 12, 34
@@ -81,7 +87,8 @@ def test_chosen_values_reach_the_printer(env, workspace, services, rtai_lib):
     assert handle is not None
     finish_job(env, page)
     sent = [call.args for call in rtai_lib.calls_named(VISUAL)]
-    assert sent[0] == (12, 0, 34) and sent[-1] == (0, 0, 0)
+    assert used and set(used) == {(12, 0, 34)}
+    assert set(sent) == {(0, 0, 0)}, "사진에만 적용하므로 카드 전체를 바꾸는 SDK 값은 0이다"
 
 
 def test_gamma_is_saved_and_shown_for_rtai(env, workspace, services):

@@ -77,6 +77,49 @@ def apply_gamma(image, value: int):
     return image.point(table * len(image.getbands()))
 
 
+def adjust_photo(image, brightness: int = 0, contrast: int = 0, saturation: int = 0):
+    """RTAI SDK의 색 조정(R600SetImgVisualParam)과 같은 계산을 PIL 그림(RGB)에 한다.
+
+    SDK는 카드 한 면 전체에만 적용할 수 있어, 사진에만 하려고 보내기 전에 계산한다. 계산식은 SDK가 만든 그림을
+    재서 맞췄다: 밝기는 값만큼 더하고, 명암은 128을 중심으로 벌리고, 채도는 HSL의 채도에 값/255를 더한다.
+    SDK는 채도를 올리면 회색을 파랗게 바꾸는데 그것은 따르지 않는다(회색은 회색으로 남는다).
+    """
+    import numpy as np
+    from PIL import Image
+
+    if not (brightness or contrast or saturation):
+        return image
+    data = np.asarray(image.convert("RGB"), dtype=np.float32)
+    if brightness:
+        data = np.clip(data + brightness, 0, 255)
+    if contrast:
+        data = np.clip((data - 128) * (1 + contrast / 100) + 128, 0, 255)
+    if saturation:
+        high, low = data.max(axis=2, keepdims=True), data.min(axis=2, keepdims=True)
+        middle, spread = (high + low) / 2, high - low
+        room = np.minimum(high + low, 510 - high - low)
+        current = spread / np.maximum(room, 1e-3)
+        wanted = np.clip(current + saturation / 255, 0, 1)
+        gain = wanted / np.maximum(current, 1e-3)
+        if saturation > 0:
+            gain = np.minimum(gain, 1 + saturation / 50)      # 회색에 가까운 곳의 얼룩이 커지지 않게
+        data = np.clip(middle + (data - middle) * gain, 0, 255)
+    return Image.fromarray(np.rint(data).astype(np.uint8), "RGB")
+
+
+def only_photo(adjusted, original, mask_path: Optional[str]):
+    """사진 부분만 adjusted, 나머지는 original인 그림. mask_path가 없으면 adjusted 그대로."""
+    from PIL import Image
+
+    if not mask_path:
+        return adjusted
+    with Image.open(mask_path) as source:
+        mask = source.convert("L")
+    if mask.size != original.size:
+        mask = mask.resize(original.size)
+    return Image.composite(adjusted, original, mask)
+
+
 # 진하기 조정: 색 리본을 얼마나 진하게 찍을지(전체·노랑·빨강·파랑). SMART 드라이버의 'Color Correction'과 같은 값이다.
 # 범위는 색 조정과 같은 -100~100이고 클수록 진하다. SDK는 범위를 넘는 값도 그대로 받으므로 여기서 막는다.
 CAP_DENSITY_ADJUST = "density_adjust"
@@ -309,6 +352,7 @@ class SideImages:
     uv_path: Optional[str] = None
     black_path: Optional[str] = None       # 검정(K 레진) 패널로 찍을 부분. 흰색이 잉크인 마스크.
     orientation: str = ORIENTATION_PORTRAIT
+    photo_mask_path: Optional[str] = None  # 색 조정을 할 부분(흰색). None이면 그림 전체를 조정한다.
 
 
 @dataclass
