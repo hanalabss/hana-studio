@@ -7,9 +7,10 @@ from PySide6.QtGui import QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from ui.theme import SPACE
-from ui.widgets import IconWidget, PrimaryButton, QuietButton, label, paint_icon, theme_color
+from ui.widgets import IconWidget, PrimaryButton, QuietButton, SecondaryButton, label, paint_icon, theme_color
 
 from .inputs import Rethemed
+from .pairing import PAIR_BUTTON_TEXT
 from .storage import RecentList
 from .text import SAMPLE_BUTTON_TEXT, SAMPLE_BUTTON_TIP
 
@@ -105,6 +106,7 @@ class EmptyView(QWidget):
     importRequested = Signal()
     manualRequested = Signal()
     sampleRequested = Signal()
+    pairRequested = Signal()
     openRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None):
@@ -164,6 +166,16 @@ class EmptyView(QWidget):
         manual.addWidget(self.manual_button)
         manual.addStretch(1)
         column.addLayout(manual)
+
+        pictures = QHBoxLayout()
+        pictures.setSpacing(SPACE["md"])
+        pictures.addStretch(1)
+        pictures.addWidget(label("앞면과 뒷면 그림이 따로 있나요?", "secondary"))
+        self.pair_button = SecondaryButton(PAIR_BUTTON_TEXT, icon="image")
+        self.pair_button.clicked.connect(self.pairRequested)
+        pictures.addWidget(self.pair_button)
+        pictures.addStretch(1)
+        column.addLayout(pictures)
 
         self.recent_box = QWidget()
         self.recent_box.setFixedWidth(600)

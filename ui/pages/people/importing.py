@@ -52,6 +52,7 @@ from ui.widgets import (
 )
 
 from .inputs import ElidedLabel, Rethemed
+from .pairing import pair_columns
 from .preview import CardView, render_card_image
 from .text import (
     DELIMITER_NAMES,
@@ -622,6 +623,8 @@ class ImportWizard(Dialog):
         self._worker: Worker | None = None
         self._busy = False
         self._fields: list[DesignField] = []
+        self.offer_pairs = False                         # 빈 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
+        self.pair_preview: ImportPreview | None = None
         self._photo_field: str | None = None
         self._photo_folder: str | None = None
         self._photo_source_touched = False
@@ -995,6 +998,9 @@ class ImportWizard(Dialog):
         self.sample_card = CardView()
         self.sample_card.setFixedWidth(320)
         side.addWidget(self.sample_card)
+        self.sample_back_card = CardView()             # 양면 카드면 뒷면도 함께 보여 준다
+        self.sample_back_card.setVisible(False)
+        side.addWidget(self.sample_back_card, 0, Qt.AlignHCenter)
         nav = QHBoxLayout()
         nav.setSpacing(SPACE["md"])
         nav.addStretch(1)
@@ -1382,13 +1388,19 @@ class ImportWizard(Dialog):
         self.sample_prev.setEnabled(self._sample_index > 0)
         self.sample_next.setEnabled(self._sample_index < count - 1)
         document = self._workspace.editor.document
-        side = document.active_side_keys()[0] if document.active_side_keys() else "front"
-        try:
-            image = render_card_image(document, side, self.sample_record(), index=self._sample_index,
-                                      width_px=round(640 * max(1.0, self.devicePixelRatioF())))
-        except Exception:
-            image = None
-        self.sample_card.set_image(image)
+        sides = document.active_side_keys() or ["front"]
+        two_sided = len(sides) > 1
+        self.sample_back_card.setVisible(two_sided)
+        for view, side, name in zip((self.sample_card, self.sample_back_card), sides, ("앞면", "뒷면")):
+            try:
+                image = render_card_image(document, side, self.sample_record(), index=self._sample_index,
+                                          width_px=round(640 * max(1.0, self.devicePixelRatioF())))
+            except Exception:
+                image = None
+            view.setFixedWidth(250 if two_sided else 320)
+            view.set_image(image)
+            view.setAccessibleName(name)
+            view.setToolTip(name if two_sided else "")
         if not design_fields(document):
             self.sample_hint.setText("카드에 이름이나 사진 칸을 놓으면 여기에 줄마다 다르게 나옵니다.")
         else:
@@ -1650,11 +1662,19 @@ class ImportWizard(Dialog):
     def go_next(self) -> None:
         page = self.stack.currentIndex()
         if page == PAGE_FILE and self.preview is not None and self.preview.total_rows > 0 and not self._busy:
+            if self.offer_pairs and self._blank_card() and pair_columns([c.name for c in self.preview.columns]):
+                self.pair_preview = self.preview
+                self.reject()
+                return
             self._show_page(PAGE_MATCH)
         elif page == PAGE_MATCH:
             self.start_import()
         elif page == PAGE_DONE:
             self.accept()
+
+    def _blank_card(self) -> bool:
+        editor = self._workspace.editor
+        return editor.path is None and not any(s.items or s.background for s in editor.document.sides.values())
 
     def go_back(self) -> None:
         if self.stack.currentIndex() == PAGE_MATCH:

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Iterable
 
-from PySide6.QtCore import QEvent, QModelIndex, QPoint, Qt, QTimer
+from PySide6.QtCore import QEvent, QModelIndex, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -57,6 +57,7 @@ from .dialogs import (
 )
 from .empty import EmptyView
 from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, design_fields
+from .pairing import fill_store
 from .model import HIDDEN_OPTION, KIND_FIELD, KIND_STATUS, IdsFilter, PeopleTableModel, PhotoIndex, SpecRole
 from .preview import Issue, PreviewPanel
 from .sample import offer_sample
@@ -70,6 +71,8 @@ DEFAULT_COLUMNS = ("이름", "부서")
 
 class PeoplePage(BasePage):
     """workspace의 명단을 보여 주고 고친다. 보는 조건과 체크한 사람은 workspace에 그대로 알린다."""
+
+    pairRequested = Signal(object)      # 앞뒤 그림 짝짓기. 엑셀 미리보기(ImportPreview) 또는 None
 
     def __init__(self, workspace, parent: QWidget | None = None, settings=None):
         super().__init__("목록", parent)
@@ -96,6 +99,7 @@ class PeoplePage(BasePage):
         self.empty_view.manualRequested.connect(lambda: self.start_manual())
         self.empty_view.sampleRequested.connect(lambda: self.get_sample())
         self.empty_view.openRequested.connect(self.open_list)
+        self.empty_view.pairRequested.connect(lambda: self.pairRequested.emit(None))
         self._stack.addWidget(self.empty_view)
         self._main = QWidget(self)
         self._stack.addWidget(self._main)
@@ -301,6 +305,20 @@ class PeoplePage(BasePage):
         self.workspace.set_store(store)
         return True
 
+    def use_pairs(self, pairs) -> None:
+        """앞뒤 그림 짝으로 새 목록을 만들고 모두 고른다. 못 만들면 DataError나 OSError."""
+        store = self._create_store("앞뒤 그림")
+        try:
+            fill_store(store, pairs)
+        except Exception:
+            store.close()
+            Path(store.path).unlink(missing_ok=True)
+            raise
+        self.commit_pending_delete()
+        self.workspace.set_store(store)
+        self.model.replace_checked(store.ids())
+        self._on_all_toggled(True)
+
     def close_list(self) -> None:
         self.commit_pending_delete()
         self.workspace.set_store(None)
@@ -359,7 +377,10 @@ class PeoplePage(BasePage):
         if photo_folder:
             wizard.set_photo_folder(photo_folder)
         if run:
+            wizard.offer_pairs = True
             wizard.exec()
+            if wizard.pair_preview is not None:
+                self.pairRequested.emit(wizard.pair_preview)
         return wizard
 
     def _after_import(self, wizard: ImportWizard) -> None:

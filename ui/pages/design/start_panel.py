@@ -109,6 +109,7 @@ class StartPanel(QWidget):
     startRequested = Signal(str)
     openRequested = Signal()
     imageRequested = Signal()
+    pairRequested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -199,6 +200,10 @@ class StartPanel(QWidget):
         self.image_button.setToolTip("다른 프로그램에서 만든 카드 그림을 그대로 인쇄할 때 씁니다")
         self.image_button.clicked.connect(self.imageRequested)
         existing.addWidget(self.image_button)
+        self.pair_button = SecondaryButton("앞뒤 그림 짝지어 인쇄", icon="image")
+        self.pair_button.setToolTip("카드마다 앞면 그림과 뒷면 그림을 골라 양면으로 인쇄합니다")
+        self.pair_button.clicked.connect(self.pairRequested)
+        existing.addWidget(self.pair_button)
         existing.addStretch(1)
         column.addLayout(existing)
         column.addStretch(1)
