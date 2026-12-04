@@ -3,6 +3,7 @@ import pytest
 from app_helpers import *
 from PIL import Image
 
+from data.store import DataStore
 from services.render_job import RenderJob
 from ui.pages.people.pairing import PairDialog, natural_key, pair_columns
 from ui.shell import PAGE_PRINT
@@ -75,7 +76,14 @@ def test_fronts_only_make_a_single_sided_card(app_env, app_window, pictures, dri
     assert app_window.workspace.editor.document.active_side_keys() == ["front"]
 
 
-def test_an_excel_list_with_front_and_back_opens_the_pairs(app_env, app_window, pictures, drive, tmp_path, monkeypatch):
+def test_an_excel_list_with_front_and_back_opens_the_pairs(app_env, app_window, pictures, drive, tmp_path, monkeypatch,
+                                                           people_csv):
+    before = page(app_window, "list").start_import(people_csv, run=False)      # 사원 목록을 먼저 열어 봤어도
+    assert before.wait_idle()
+    before.go_next()
+    before.start_import()
+    assert before.wait_idle()
+    before.accept()
     from ui.pages.people.importing import ImportWizard
 
     path = tmp_path / "그림" / "짝.csv"
@@ -118,3 +126,47 @@ def test_only_picture_columns_count_as_front_and_back():
     assert pair_columns(["front", "Back"]) == ("front", "Back")
     assert pair_columns(["앞번호", "뒷번호"]) is None
     assert sorted(["10.png", "2.png", "a.png"], key=natural_key) == ["2.png", "10.png", "a.png"]
+
+
+def test_a_list_on_a_blank_card_makes_a_visible_card(app_env, app_window, people_csv, photo_folder, tmp_path):
+    people = page(app_window, "list")
+    wizard = people.start_import(people_csv, run=False)
+    assert wizard.wait_idle()
+    wizard.set_photo_folder(photo_folder)
+    wizard.go_next()
+    assert colors(wizard.sample_card.image()) > 1        # 가져오기 전에도 하얀 카드가 아니다
+    wizard.start_import()
+    assert wizard.wait_idle()
+    wizard.accept()
+    document = app_window.workspace.editor.document
+    assert [item.kind for item in document.side("front").items] == ["image", "text", "text", "text", "text"]
+    assert document.side("front").items[1].source.column == "성명"
+
+    path = app_window.workspace.store.path               # 최근 목록에서 다시 열어도 같다
+    people.close_list()
+    app_window.workspace.editor.new_document()
+    assert people.open_list(path)
+    assert app_window.workspace.editor.document.side("front").items
+
+    pairs = DataStore(tmp_path / "짝.hsdata")              # 손대지 않은 자동 카드는 다음 목록에 맞춰 바뀐다
+    for name, kind in (("이름", "text"), ("앞면", "photo"), ("뒷면", "photo")):
+        pairs.add_column(name, kind)
+    pairs.close()
+    people.open_list(tmp_path / "짝.hsdata")
+    assert document_fields(app_window) == {"front": ["앞면"], "back": ["뒷면"]}
+    people.open_list(path)
+    assert document_fields(app_window)["back"] == [] and "성명" in document_fields(app_window)["front"]
+
+    kept = app_window.workspace.editor.new_document(template="visitor")      # 꾸민 카드는 건드리지 않는다
+    count = len(kept.side("front").items)
+    people.open_list(path)
+    assert len(app_window.workspace.editor.document.side("front").items) == count
+
+
+def document_fields(window) -> dict[str, list[str]]:
+    return {key: [item.source.column for item in side.items]
+            for key, side in window.workspace.editor.document.sides.items()}
+
+
+def colors(image) -> int:
+    return len({image.pixel(x, y) for x in range(0, image.width(), 7) for y in range(image.height() // 8, image.height() * 7 // 8, 7)})

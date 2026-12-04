@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 from dataclasses import dataclass, field, replace
@@ -51,8 +52,9 @@ from ui.widgets import (
     theme_color,
 )
 
+from .autocard import fill_blank_card, is_blank_card, place_columns
 from .inputs import ElidedLabel, Rethemed
-from .pairing import is_pair_card, pair_columns
+from .pairing import pair_columns
 from .preview import CardView, render_card_image
 from .text import (
     DELIMITER_NAMES,
@@ -623,7 +625,7 @@ class ImportWizard(Dialog):
         self._worker: Worker | None = None
         self._busy = False
         self._fields: list[DesignField] = []
-        self.offer_pairs = False                         # 빈 카드나 앞뒤 그림 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
+        self.offer_pairs = False                         # 꾸미지 않은 카드에 앞면·뒷면 목록이면 짝짓기 창으로 넘긴다
         self.pair_preview: ImportPreview | None = None
         self._photo_field: str | None = None
         self._photo_folder: str | None = None
@@ -1379,6 +1381,19 @@ class ImportWizard(Dialog):
                 record[name] = str(found) if found else ""
         return record
 
+    def _sample_document(self):
+        """미리 보기에 쓸 카드. 카드가 비어 있으면 가져온 뒤 만들어질 모습을 보여 준다."""
+        editor = self._workspace.editor
+        if not is_blank_card(editor) or self.preview is None:
+            return editor.document
+        use_photo = self._photo_field and self._photo_folder
+        photos = {name for name, _ in self._other_photos(self.photo_source())} | {self._photo_field} if use_photo else set()
+        names = [c.name for c in self.preview.columns]
+        names += [name for name in photos if name not in names]
+        document = copy.deepcopy(editor.document)
+        place_columns(document, [(name, name in photos) for name in names])
+        return document
+
     def _render_sample(self) -> None:
         preview = self.preview
         if preview is None:
@@ -1387,7 +1402,7 @@ class ImportWizard(Dialog):
         self.sample_position.setText(f"{self._sample_index + 1} / {count}" if count else "")
         self.sample_prev.setEnabled(self._sample_index > 0)
         self.sample_next.setEnabled(self._sample_index < count - 1)
-        document = self._workspace.editor.document
+        document = self._sample_document()
         sides = document.active_side_keys() or ["front"]
         two_sided = len(sides) > 1
         self.sample_back_card.setVisible(two_sided)
@@ -1565,6 +1580,8 @@ class ImportWizard(Dialog):
     def _import_done(self, outcome: ImportOutcome) -> None:
         self.outcome = outcome
         result = outcome.result
+        if self.store is not None and result.inserted:
+            fill_blank_card(self._workspace.editor, self.store)
         if result.inserted:
             heading = f"{outcome.file_name}에서 {people(result.inserted)}을 가져왔습니다"
         else:
@@ -1662,7 +1679,7 @@ class ImportWizard(Dialog):
     def go_next(self) -> None:
         page = self.stack.currentIndex()
         if page == PAGE_FILE and self.preview is not None and self.preview.total_rows > 0 and not self._busy:
-            if self.offer_pairs and self._can_pair() and pair_columns([c.name for c in self.preview.columns]):
+            if self.offer_pairs and is_blank_card(self._workspace.editor) and pair_columns([c.name for c in self.preview.columns]):
                 self.pair_preview = self.preview
                 self.reject()
                 return
@@ -1671,11 +1688,6 @@ class ImportWizard(Dialog):
             self.start_import()
         elif page == PAGE_DONE:
             self.accept()
-
-    def _can_pair(self) -> bool:
-        """카드를 새로 만들어도 잃을 것이 없는지: 비어 있거나, 앞뒤 그림만 깔린 저장 안 한 카드."""
-        editor = self._workspace.editor
-        return editor.path is None and is_pair_card(editor.document)
 
     def go_back(self) -> None:
         if self.stack.currentIndex() == PAGE_MATCH:

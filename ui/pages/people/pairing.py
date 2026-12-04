@@ -34,6 +34,7 @@ SIDES = (("front", FRONT), ("back", BACK))
 PAIR_BUTTON_TEXT = "앞뒤 그림 짝지어 인쇄"
 IMAGE_FILTER = "그림 파일 (" + " ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS) + ")"
 LIST_FILTER = "엑셀·CSV 목록 (*.xlsx *.xlsm *.xls *.csv *.txt)"
+AUTO_CARD = "_auto_card"          # 프로그램이 만든 디자인에 붙이는 표시(저장되지 않는다)
 SLOT_SIZE = QSize(218, 138)
 _MIME = "application/x-hana-pair-slot"
 
@@ -108,14 +109,8 @@ def pair_document(pairs: list[Pair]) -> Document:
         width, height = document.side_size_mm(key)
         side.add_item(ImageItem(name=f"{column} 그림", x=0.0, y=0.0, w=width, h=height, fit="fill",
                                 source=ColumnSource(column=column)))
+    setattr(document, AUTO_CARD, True)
     return document
-
-
-def is_pair_card(document: Document) -> bool:
-    """비어 있거나 pair_document가 만든 그대로인 카드인지."""
-    return all(not side.background and all(
-        item.kind == "image" and item.source is not None and item.source.columns() <= {FRONT, BACK}
-        for item in side.items) for side in document.sides.values())
 
 
 def fill_store(store: DataStore, pairs: list[Pair]) -> None:

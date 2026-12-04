@@ -55,6 +55,7 @@ from .dialogs import (
     person_name,
     pick_photo_file,
 )
+from .autocard import fill_blank_card
 from .empty import EmptyView
 from .importing import IMPORT_SUFFIXES, FILE_FILTER, ImportWizard, design_fields
 from .pairing import fill_store
@@ -301,6 +302,7 @@ class PeoplePage(BasePage):
             self.toast(str(exc), "error")
             return False
         self.commit_pending_delete()
+        fill_blank_card(self.workspace.editor, store)
         self.workspace.set_store(store)
         return True
 
