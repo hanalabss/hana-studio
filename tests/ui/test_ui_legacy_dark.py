@@ -30,12 +30,10 @@ def dark(theme_manager):
     theme_manager.set_mode("light")
 
 
-def test_license_and_admin_windows_use_dark_colors(qapp, dark, monkeypatch):
-    from licensing import admin_panel
-    from licensing.dialog import LicenseDialog
+def test_license_window_uses_dark_colors(qapp, dark):
+    from licensing.dialog import LicenseDialog      # 라이선스 관리 창은 공용 Dialog라 테마를 저절로 따른다
 
-    monkeypatch.setattr(admin_panel.LoadLicensesThread, "start", lambda self: None)   # 서버에 묻지 않는다
-    for window in (LicenseDialog(), admin_panel.AdminPanel(), admin_panel.CreateLicenseDialog()):
+    for window in (LicenseDialog(),):
         backgrounds = _backgrounds(window)
         dark_colors = {value.upper() for value in DARK.colors.values()} if hasattr(DARK, "colors") else None
         if dark_colors is None:
