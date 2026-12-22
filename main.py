@@ -163,7 +163,7 @@ def main():
 
         # 테마를 라이선스 창보다 먼저 입힌다. 늦게 입히면 Windows 어두운 모드에서 라이선스 창 글자가
         # 흰 바탕에 흰 글자로 나왔다(Qt 기본 팔레트는 어두운데 창 스타일은 밝은 색으로 박혀 있었다).
-        from ui.theme import ThemeManager
+        from ui.theme import ThemeManager, ui_font
         ThemeManager.instance().apply(app)
 
         # 라이선스 인증
@@ -205,13 +205,13 @@ def main():
 
         title = QLabel("hanaStudio")
         title.setAlignment(Qt.AlignCenter)
-        title.setFont(QFont("Malgun Gothic", 17, QFont.Bold))
+        title.setFont(ui_font(17, QFont.Weight.Bold))
         title.setStyleSheet(themed_qss("color: #1B2430;"))
         layout.addWidget(title)
 
         status = QLabel("시작하는 중...")
         status.setAlignment(Qt.AlignCenter)
-        status.setFont(QFont("Malgun Gothic", 9))
+        status.setFont(ui_font(9))
         status.setStyleSheet(themed_qss("color: #5B6676;"))
         layout.addWidget(status)
         outer.addWidget(body, 1)
