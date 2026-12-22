@@ -31,7 +31,7 @@ DRAG_THRESHOLD_PX = 3
 MIN_ZOOM, MAX_ZOOM = 0.1, 16.0
 FIT_MARGIN_PX = 44
 _KEEP_ASPECT_KINDS = ("image", "qr")
-_UI_FONT_FAMILIES = ["Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Segoe UI"]
+_UI_FONT_FAMILIES = ["Pretendard", "Malgun Gothic", "맑은 고딕", "Noto Sans KR", "Segoe UI"]
 
 
 def _ui_font(pixel_size: int, bold: bool = False) -> QFont:

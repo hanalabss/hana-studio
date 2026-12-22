@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QFont
 
+from ui.theme.fonts import ui_font
 from .manager import verify_license, LicenseResult
 
 
@@ -146,7 +147,7 @@ class LicenseDialog(QDialog):
         self.setStyleSheet(themed_qss("""
             QDialog {
                 background-color: #F9FAFB;
-                font-family: 'Segoe UI', system-ui, sans-serif;
+                font-family: 'Pretendard', 'Malgun Gothic', 'Segoe UI';
             }
         """))
 
@@ -189,11 +190,11 @@ class LicenseDialog(QDialog):
         header_layout.setSpacing(4)
 
         title = QLabel("라이선스 인증")
-        title.setFont(QFont("Segoe UI", 16, QFont.Weight.DemiBold))
+        title.setFont(ui_font(16, QFont.Weight.DemiBold))
         title.setStyleSheet(themed_qss("color: #111827; background: transparent;"))
 
         subtitle = QLabel("라이선스 키를 입력해주세요")
-        subtitle.setFont(QFont("Segoe UI", 10))
+        subtitle.setFont(ui_font(10))
         subtitle.setStyleSheet(themed_qss("color: #6B7280; background: transparent;"))
 
         from ui.theme.brand import logo_pixmap
@@ -213,7 +214,7 @@ class LicenseDialog(QDialog):
     def _create_input_field(self, parent_layout):
         """입력 필드"""
         label = QLabel("라이선스 키")
-        label.setFont(QFont("Segoe UI", 10, QFont.Weight.Medium))
+        label.setFont(ui_font(10, QFont.Weight.Medium))
         label.setStyleSheet(themed_qss("color: #374151; background: transparent;"))
 
         self.key_input = QLineEdit()
@@ -251,11 +252,11 @@ class LicenseDialog(QDialog):
         status_layout.setContentsMargins(12, 8, 12, 8)
 
         self.status_icon = QLabel()
-        self.status_icon.setFont(QFont("Segoe UI", 10))
+        self.status_icon.setFont(ui_font(10))
         self.status_icon.setStyleSheet(themed_qss("background: transparent;"))
 
         self.status_text = QLabel()
-        self.status_text.setFont(QFont("Segoe UI", 9))
+        self.status_text.setFont(ui_font(9))
         self.status_text.setStyleSheet(themed_qss("background: transparent;"))
 
         status_layout.addWidget(self.status_icon)
@@ -279,7 +280,7 @@ class LicenseDialog(QDialog):
         # 취소 버튼
         self.cancel_btn = QPushButton("취소")
         self.cancel_btn.setFixedSize(70, 32)
-        self.cancel_btn.setFont(QFont("Segoe UI", 9))
+        self.cancel_btn.setFont(ui_font(9))
         self.cancel_btn.setStyleSheet(themed_qss("""
             QPushButton {
                 background-color: #FFFFFF;
@@ -299,7 +300,7 @@ class LicenseDialog(QDialog):
         # 인증 버튼
         self.verify_btn = QPushButton("인증")
         self.verify_btn.setFixedSize(70, 32)
-        self.verify_btn.setFont(QFont("Segoe UI", 9, QFont.Weight.Medium))
+        self.verify_btn.setFont(ui_font(9, QFont.Weight.Medium))
         self.verify_btn.setStyleSheet(themed_qss("""
             QPushButton {
                 background-color: #3B82F6;

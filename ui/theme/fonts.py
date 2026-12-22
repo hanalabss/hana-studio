@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,7 +12,11 @@ from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication
 
 from .tokens import FONT_SIZES
 
-# 설치돼 있으면 앞의 것부터 쓴다. 맑은 고딕은 Windows에 항상 있다.
+# 프로그램에 넣은 글꼴(assets/fonts). 어느 PC에서나 같은 글씨체로 보이게 한다.
+UI_FAMILY = "Pretendard"
+_BUNDLED_FILES = ("Pretendard-Regular.ttf", "Pretendard-Medium.ttf", "Pretendard-SemiBold.ttf", "Pretendard-Bold.ttf")
+
+# 프로그램에 넣은 글꼴을 읽지 못했을 때만 뒤의 것으로 넘어간다. 맑은 고딕은 Windows에 항상 있다.
 FONT_STACK: tuple[str, ...] = (
     "Pretendard",
     "Pretendard Variable",
@@ -35,6 +40,31 @@ _FONT_FILE_PATTERNS = ("Pretendard*.ttf", "Pretendard*.otf", "NotoSansKR*.ttf", 
                        "malgun.ttf", "malgunbd.ttf")
 
 
+_bundled_loaded = False
+
+
+def load_bundled_fonts() -> bool:
+    """프로그램에 넣은 Pretendard를 읽는다. QApplication을 만든 뒤에 부른다."""
+    global _bundled_loaded
+    if not (_bundled_loaded and QFontDatabase.hasFamily(UI_FAMILY)):
+        root = Path(getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parents[2])
+        ids = [QFontDatabase.addApplicationFont(str(root / "assets" / "fonts" / name)) for name in _BUNDLED_FILES]
+        _bundled_loaded = -1 not in ids
+        if not _bundled_loaded:
+            print("[FONT] 프로그램에 넣은 글꼴을 읽지 못해 PC에 있는 글꼴을 씁니다")
+    return _bundled_loaded
+
+
+def ui_font(point_size: float, weight: QFont.Weight = QFont.Weight.Normal) -> QFont:
+    """화면 글꼴을 직접 지정해야 하는 자리에서 쓴다."""
+    load_bundled_fonts()
+    font = QFont()
+    font.setFamilies([UI_FAMILY, "Malgun Gothic", "Segoe UI"])
+    font.setPointSizeF(point_size)
+    font.setWeight(weight)
+    return font
+
+
 def _load_installed_fonts() -> None:
     """화면 없는 환경(offscreen)은 Windows 글꼴을 스스로 찾지 못하므로 파일에서 직접 읽는다."""
     folders = [Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"]
@@ -50,7 +80,8 @@ def _load_installed_fonts() -> None:
 
 
 def resolve_font(preferred: str | None = None) -> FontSpec:
-    if not set(FONT_STACK) & set(QFontDatabase.families()):
+    load_bundled_fonts()
+    if not (set(FONT_STACK) - {UI_FAMILY}) & set(QFontDatabase.families()):
         _load_installed_fonts()
     available = set(QFontDatabase.families())
     wanted = preferred or os.environ.get("HANA_STUDIO_FONT")

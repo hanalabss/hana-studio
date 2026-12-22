@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
-from PySide6.QtGui import QFontDatabase, QFontMetrics, QPalette
+from PySide6.QtGui import QFont, QFontDatabase, QFontMetrics, QPalette
 
 from ui.theme import (
     COLOR_ROLES,
@@ -180,6 +180,29 @@ def test_font_is_installed_and_has_korean_glyphs(qapp):
     metrics = QFontMetrics(qapp.font())
     for ch in "가힣목록":
         assert metrics.inFontUcs4(ord(ch)), f"글꼴에 '{ch}' 글자가 없습니다"
+
+
+def test_bundled_pretendard_is_used_on_every_pc(qapp, monkeypatch):
+    """PC에 설치된 글꼴과 상관없이 프로그램에 넣은 Pretendard를 쓰고, 굵기마다 진짜 글꼴이 있다."""
+    from PySide6.QtGui import QFontInfo, QRawFont
+
+    from ui.theme import load_bundled_fonts, ui_font
+    monkeypatch.delenv("HANA_STUDIO_FONT", raising=False)
+    assert load_bundled_fonts()
+    assert resolve_font().family == "Pretendard"
+    styles = set()
+    for weight in (QFont.Weight.Normal, QFont.Weight.Medium, QFont.Weight.DemiBold, QFont.Weight.Bold):
+        font = ui_font(12, weight)
+        assert QFontInfo(font).family().startswith("Pretendard")
+        styles.add(QRawFont.fromFont(font).styleName())
+    assert len(styles) == 4, styles
+
+
+def test_spec_ships_the_bundled_font_and_its_license():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    assert "('assets/fonts', 'assets/fonts')" in (root / "HanaStudio.spec").read_text(encoding="utf-8")
+    assert (root / "assets/fonts/Pretendard-LICENSE.txt").is_file()
 
 
 def test_preferred_font_wins_when_installed():
